@@ -18,7 +18,7 @@ class AccountIdentityBuilder:
         initial_first_name = "".join(re.findall(r"\b\w", first_name)).lower()
         username = initial_first_name + last_name.replace(" ", "").lower()
 
-        return StringSanitizer.sanitize_username(username)
+        return StringSanitizer.remove_diacritics(username)
 
     def build_display_name(self, first_name: str, last_name: str) -> str:
         """

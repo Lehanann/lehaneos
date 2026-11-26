@@ -40,5 +40,10 @@ class Settings(BaseSettings):
     ssh_private_key: str = Field(default="")
     ssh_encoding: str = Field(default="utf-8")
 
+    # ==================================================================
+    # SHARE
+    # ==================================================================
+    share_root_path: str = Field(default="/mnt/share")
+    share_cn: str = Field(default="Shared")
 
 settings = Settings()

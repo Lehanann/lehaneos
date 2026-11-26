@@ -100,7 +100,9 @@ try{
 # ===================================================================
     New-LehanEOSResponse `
         -status "success" `
-        -Code "USER CREATED" `        -message $Message `        -data @{
+        -Code "USER_CREATED" `
+        -message $Message `
+        -data @{
             user = $request.display_name
         }
 }
@@ -108,7 +110,9 @@ catch{
     
     New-LehanEOSResponse `
         -status "error" `
-        -Code "USER_CREATED_ERROR" `        -message $_.Exception.Message`        -data @{
+        -Code "USER_CREATED_ERROR" `
+        -message $_.Exception.Message`
+        -data @{
             user = $request.display_name
         }
    
