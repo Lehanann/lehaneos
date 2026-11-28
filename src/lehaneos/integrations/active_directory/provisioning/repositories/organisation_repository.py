@@ -8,6 +8,7 @@ from lehaneos.integrations.active_directory.provisioning.schemas.department impo
 from lehaneos.integrations.active_directory.provisioning.schemas.organization import (
     OrganizationUnit,
 )
+from lehaneos.settings.settings import settings
 
 
 class OrganizationRepository(YamlRepository):
@@ -15,7 +16,7 @@ class OrganizationRepository(YamlRepository):
     Repository responsible for accessing organization
     """
 
-    PATH_FILE = Path(__file__).parent.parent / "config" / "organization.yaml"
+    PATH_FILE = Path( settings.business_referentials_path / "organization.yaml")
 
     def get_company(self) -> Company | None:
         """

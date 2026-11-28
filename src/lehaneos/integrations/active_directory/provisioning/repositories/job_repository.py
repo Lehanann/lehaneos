@@ -1,4 +1,6 @@
 from pathlib import Path
+from lehaneos.settings.settings import settings
+
 from lehaneos.integrations.active_directory.provisioning.repositories.yaml_repository import (
     YamlRepository,
 )
@@ -9,7 +11,7 @@ class JobRepository(YamlRepository):
     Repository responsible for accessing job configuration data.
     """
 
-    PATH_FILE = Path(__file__).parent.parent / "config" / "job.yaml"
+    PATH_FILE: Path = Path(settings.business_referentials_path / "job.yaml")
 
     def get_job(self, job_name: str) -> Job | None:
         """

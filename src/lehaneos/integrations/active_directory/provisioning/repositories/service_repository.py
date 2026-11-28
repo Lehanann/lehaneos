@@ -4,6 +4,7 @@ from lehaneos.integrations.active_directory.provisioning.repositories.yaml_repos
     YamlRepository,
 )
 from lehaneos.integrations.active_directory.provisioning.schemas.service import Service
+from lehaneos.settings.settings import settings
 
 
 class ServiceRepository(YamlRepository):
@@ -11,7 +12,7 @@ class ServiceRepository(YamlRepository):
     Repository responsible for accessing services.
     """
 
-    PATH_FILE = Path(__file__).parent.parent / "config" / "service.yaml"
+    PATH_FILE = Path(settings.business_referentials_path / "service.yaml")
 
     def get_service(self, service_name: str ) -> Service | None:
         """

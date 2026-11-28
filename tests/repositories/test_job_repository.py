@@ -7,8 +7,7 @@ def test_get_job():
 
     assert job is not None
     assert job.title == "Administrateur systèmes"
-    assert job.organization_unit =="admins"
-    assert "GRP_ADM_LEHANEOS" in job.groups
-    assert "GRP_DEPT_IT" in job.groups
+    assert job.organization_unit =="users"
+    assert "GRP_SVC_IT" in job.groups
 
 
