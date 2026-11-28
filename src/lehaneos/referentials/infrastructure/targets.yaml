@@ -1,0 +1,15 @@
+targets:
+
+  active_directory:
+    name: DC01
+    host: dc01.lehaneos.lan
+    platform: windows
+    transport: ssh
+    description: Contrôleur de domaine principal
+
+  file_server:
+    name: VM-RSAT
+    host: vm-rsat.lehaneos.lan
+    platform: windows
+    transport: ssh
+    description: serveur de fichiers

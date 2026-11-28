@@ -1,0 +1,29 @@
+actions:
+
+  create_user:
+    target: active_directory
+    script: create-user.ps1
+
+  disable_user:
+    target: active_directory
+    script: disable-user.ps1
+
+  enable_user:
+    target: active_directory
+    script: enable-user.ps1
+
+  delete_user:
+    target: active_directory
+    script: delete-user.ps1
+
+  reset-password:
+    target: active_directory
+    script: reset-password.ps1
+
+  create_share:
+    target: file_server
+    script: create-share.ps1
+
+  create_permissions_share:
+    target: active_directory
+    script: permissions-share.ps1

@@ -1,8 +1,6 @@
 from pathlib import Path
 
-from lehaneos.integrations.active_directory.provisioning.repositories.yaml_repository import (
-    YamlRepository,
-)
+from lehaneos.core.persistence.yaml_repository import YamlRepository
 from lehaneos.integrations.active_directory.provisioning.schemas.service import Service
 from lehaneos.settings.settings import settings
 
