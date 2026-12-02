@@ -3,34 +3,34 @@ actions:
   create_user:
     target: active_directory
     runner: powershell
-    script: create-user.ps1
+    script: C:/lehaneos/scripts/create-user.ps1
 
   disable_user:
     target: active_directory
     runner: powershell
-    script: disable-user.ps1
+    script: C:/lehaneos/scripts/disable-user.ps1
 
   enable_user:
     target: active_directory
     runner: powershell
-    script: enable-user.ps1
+    script: C:/lehaneos/scripts/enable-user.ps1
 
   delete_user:
     target: active_directory
     runner: powershell
-    script: delete-user.ps1
+    script: C:/lehaneos/scripts/delete-user.ps1
 
   reset-password:
     target: active_directory
     runner: powershell
-    script: reset-password.ps1
+    script: C:/lehaneos/scripts/reset-password.ps1
 
   create_share:
     target: file_server
     runner: powershell
-    script: create-share.ps1
+    script: C:/lehaneos/scripts/create-share.ps1
 
   create_permissions_share:
     target: active_directory
     runner: powershell
-    script: permissions-share.ps1
+    script: C:/lehaneos/scripts/permissions-share.ps1
