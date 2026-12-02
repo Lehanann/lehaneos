@@ -12,13 +12,13 @@ class Settings(BaseSettings):
     # Paths
     # ==================================================================
 
-    root_path:Path = Field(default=_DEFAULT_ROOT)
+    root_path:Path = Field(default = _DEFAULT_ROOT)
 
-    referentials_path: Path = Field(default=_DEFAULT_ROOT / "referentials")
+    referentials_path: Path = Field(default = _DEFAULT_ROOT / "referentials")
 
-    business_referentials_path: Path = Field(default= _DEFAULT_ROOT / "referentials" / "business")
+    business_referentials_path: Path = Field(default = _DEFAULT_ROOT / "referentials" / "business")
 
-    infrastructure_referentials_path: Path = Field(default=_DEFAULT_ROOT / "referentials" / "infrastructure")
+    infrastructure_referentials_path: Path = Field(default = _DEFAULT_ROOT / "referentials" / "infrastructure")
 
 
 

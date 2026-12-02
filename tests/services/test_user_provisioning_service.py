@@ -6,6 +6,7 @@ from lehaneos.integrations.active_directory.exceptions import (
     ActiveDirectoryCompanyNotFoundError,
     ActiveDirectoryOrganizationUnitNotFoundError, ActiveDirectoryGroupNotFoundError,
 )
+
 from lehaneos.integrations.active_directory.provisioning.services.user_provisioning_service import (
     UserProvisioningService
 )
@@ -19,6 +20,7 @@ def test_provision_username_already_exists(mocker) -> None:
         job_repository=mocker.Mock(),
         organization_repository=mocker.Mock(),
         account_identity_builder=mocker.Mock(),
+        service_repository=mocker.Mock(),
     )
 
     with pytest.raises(ActiveDirectoryUserAlreadyExistsError):
@@ -34,11 +36,22 @@ def test_provision_success(mocker: MockerFixture) -> None:
 
     job = mocker.Mock()
     job.title = "Administrateur systèmes"
-    job.organization_unit = "admins"
-    job.groups = ["GRP_DEPT_IT"]
+    job.service = "information_systems"
+    job.organization_unit = "users"
+    job.groups = ["GRP_SVC_IT"]
 
     job_repository = mocker.Mock()
     job_repository.get_job.return_value = job
+
+    service_model = mocker.Mock()
+    service_model.display_name = "Systèmes d'Information"
+    service_model.department = "direction"
+
+    service_repository = mocker.Mock()
+    service_repository.get_service.return_value = service_model
+
+    department = mocker.Mock()
+    department.display_name = "Direction"
 
     company = mocker.Mock()
     company.name = "LehanEOS"
@@ -51,13 +64,15 @@ def test_provision_success(mocker: MockerFixture) -> None:
     organization_repository = mocker.Mock()
     organization_repository.get_company.return_value = company
 
+    organization_repository.get_department.return_value = department
+
     organization_unit = mocker.Mock()
     organization_unit.ou_name = "Admins"
 
     organization_repository.get_organization_unit.return_value = organization_unit
 
     ad_group = mocker.Mock()
-    ad_group.distinguished_name = "CN=GRP_DEPT_IT,OU=Groups,DC=lehaneos,DC=lan"
+    ad_group.distinguished_name = "CN=GRP_SVC_IT,OU=Groups,DC=lehaneos,DC=lan"
 
     ad_client.search_group.return_value = ad_group
 
@@ -77,6 +92,7 @@ def test_provision_success(mocker: MockerFixture) -> None:
         job_repository=job_repository,
         organization_repository=organization_repository,
         account_identity_builder=identity_builder,
+        service_repository=service_repository,
     )
 
     result = service.provision(
@@ -91,6 +107,8 @@ def test_provision_success(mocker: MockerFixture) -> None:
     assert result.display_name == "Elisa Durand"
     assert result.company == "LehanEOS"
     assert result.title == "Administrateur systèmes"
+    assert result.service_name == "Systèmes d'Information"
+    assert result.department_name == "Direction"
     assert result.temporary_password == "Password123!"
     ad_client.user_exists.assert_called_once_with("edurand")
     job_repository.get_job.assert_called_once_with("system_administrator")
@@ -118,6 +136,7 @@ def test_provision_job_not_found(mocker ) -> None:
         job_repository=job_repository,
         organization_repository=mocker.Mock(),
         account_identity_builder=identity_builder,
+        service_repository=mocker.Mock(),
     )
     with pytest.raises(ActiveDirectoryJobNotFoundError):
         service.provision(
@@ -167,6 +186,7 @@ def test_provision_company_not_found(mocker ) -> None:
         job_repository=job_repository,
         organization_repository=organization_repository,
         account_identity_builder=identity_builder,
+        service_repository=mocker.Mock(),
     )
 
     with pytest.raises(ActiveDirectoryCompanyNotFoundError):
@@ -221,6 +241,7 @@ def test_provision_organization_unit_not_found(mocker ) -> None:
         job_repository=job_repository,
         organization_repository=organization_repository,
         account_identity_builder=identity_builder,
+        service_repository=mocker.Mock(),
     )
     with pytest.raises(ActiveDirectoryOrganizationUnitNotFoundError):
         service.provision(
@@ -275,6 +296,7 @@ def test_provision_ad_group_not_found(mocker ) -> None:
         job_repository=job_repository,
         organization_repository=organization_repository,
         account_identity_builder=identity_builder,
+        service_repository=mocker.Mock(),
     )
 
     with pytest.raises(ActiveDirectoryGroupNotFoundError):

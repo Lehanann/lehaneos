@@ -22,6 +22,7 @@ class JobRepository(YamlRepository):
         Returns:
             The matching Job instance if found, otherwise None.
         """
+
         data = self._load()
         if data is None:
             return None
