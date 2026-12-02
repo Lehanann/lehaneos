@@ -2,7 +2,8 @@ import typer
 
 from lehaneos.cli.constants import CREATE_SHARE_SCRIPT
 
-from lehaneos.cli.dependencies import build_ldap_client, build_pwsh_runner
+from lehaneos.cli.dependencies import build_ldap_client, build_pwsh_runner, build_execution_service, \
+    build_execution_runner
 from lehaneos.integrations.collaborative_share.builders.collaborative_share_builder import CollaborativeShareBuilder
 from lehaneos.integrations.collaborative_share.services.collaborative_share_provisioning_service import CollaborativeShareProvisioningService
 
@@ -30,7 +31,9 @@ def create_share(
     """
 
     rw_members = typer.prompt(
-        "RW members (comma separated) ",
+        "RW members (comma separated, Optional) ",
+        default="",
+        show_default=False,
     )
     members_rw = [
         member.strip()
@@ -39,7 +42,9 @@ def create_share(
     ]
 
     ro_members = typer.prompt(
-        "RO members (comma separated)",
+        "RO members (comma separated, Optional)",
+        default="",
+        show_default=False,
     )
     members_ro = [
         member.strip()
@@ -48,18 +53,29 @@ def create_share(
     ]
 
     ldap_client = build_ldap_client()
-    pwsh_runner = build_pwsh_runner()
+    # pwsh_runner = build_pwsh_runner()
 
     provision_collaborative_share = CollaborativeShareProvisioningService(ldap_client, CollaborativeShareBuilder())
 
+    execution_svc = build_execution_service()
+    execution_runner = build_execution_runner()
+
+    plan = execution_svc.get_execution_plan("create_permissions_share")
+    plan_share = execution_svc.get_execution_plan("create_share")
+
     try:
         typer.secho(f"# =====================================================", fg=typer.colors.BRIGHT_BLUE, )
-        typer.secho(f"# Create Shared Folder with Security Group in Active Directory", fg=typer.colors.BRIGHT_BLUE, )
+        typer.secho(f"# Create Securities Groups in Active Directory", fg=typer.colors.BRIGHT_BLUE, )
         typer.secho(f"# =====================================================", fg=typer.colors.BRIGHT_BLUE, )
         provisioning = provision_collaborative_share.provision(share_name, owner_username, members_rw, members_ro)
-        response = pwsh_runner.run(CREATE_SHARE_SCRIPT, provisioning)
-        typer.secho(f"  ✓ {response.message}: {response.data['current_user']}", fg=typer.colors.BRIGHT_GREEN, )
+        # response = pwsh_runner.run(CREATE_SHARE_SCRIPT, provisioning)
+        response = execution_runner.execute(plan, provisioning)
+        typer.secho(f"  ✓ {response.message}: {response.data['share_name']}", fg=typer.colors.BRIGHT_GREEN, )
         typer.secho(f"# =====================================================", fg=typer.colors.BRIGHT_BLUE, )
-
+        typer.secho(f"# =====================================================", fg=typer.colors.BRIGHT_BLUE, )
+        typer.secho(f"# Create shared folder and apply securities groups", fg=typer.colors.BRIGHT_BLUE, )
+        typer.secho(f"# =====================================================", fg=typer.colors.BRIGHT_BLUE, )
+        response_create_share = execution_runner.execute(plan_share, provisioning)
+        typer.secho(f"  ✓ {response_create_share.message}: {response_create_share.data['share_name']}", fg=typer.colors.BRIGHT_GREEN, )
     finally:
         ldap_client.disconnect()
