@@ -14,3 +14,9 @@ class CollaborativeShareGroupAlreadyExistsError(LehaneosError):
 
 class CollaborativeShareDirectoryAlreadyExistsError(LehaneosError):
     pass
+
+class CollaborativeShareGroupNotFoundError(LehaneosError):
+    pass
+
+class CollaborativeShareAccessModeError(LehaneosError):
+    pass
