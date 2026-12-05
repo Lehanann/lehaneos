@@ -2,12 +2,11 @@ import typer
 from InquirerPy import inquirer
 from InquirerPy.base.control import Choice
 
-from lehaneos.cli.constants import CREATE_USER_SCRIPT, DELETE_USER_SCRIPT, DISABLE_USER_SCRIPT, ENABLE_USER_SCRIPT, \
-    RESET_PASSWORD_SCRIPT, DISABLED_OU, ENABLED_OU
+from lehaneos.cli.constants import DISABLED_OU, ENABLED_OU
 
-from lehaneos.cli.dependencies import build_ldap_client, build_pwsh_runner, build_execution_service, \
+from lehaneos.cli.dependencies import build_ldap_client, build_execution_service, \
     build_execution_runner
-from lehaneos.core.execution.services import execution_service
+
 from lehaneos.integrations.active_directory.provisioning.builders.account_identity_builder import (
     AccountIdentityBuilder,
 )
@@ -66,7 +65,6 @@ def create_user(
 
     plan = execution_svc.get_execution_plan("create_user")
 
-
     try:
         provisioning = provision_user.provision(firstname, lastname, job_identifier)
         typer.secho(f"# =====================================================", fg=typer.colors.BRIGHT_BLUE, )
@@ -76,7 +74,6 @@ def create_user(
         typer.secho(f"  Email: {provisioning.email}", fg=typer.colors.BRIGHT_WHITE, )
         typer.secho(f"  Temporary Password: {provisioning.temporary_password}", fg=typer.colors.BRIGHT_WHITE, )
         typer.secho(f"# -----------------------------------------------------", fg=typer.colors.BRIGHT_BLUE, )
-        #response = pwsh_runner.run(CREATE_USER_SCRIPT, provisioning)
         response = execution_runner.execute(plan, provisioning)
         typer.secho(f"  ✓ {response.message}: {response.data['user']}", fg=typer.colors.BRIGHT_GREEN,)
         typer.secho(f"# =====================================================", fg=typer.colors.BRIGHT_BLUE, )
@@ -99,7 +96,6 @@ def delete_user(username: str = typer.Option(
         None.
     """
     ldap_client = build_ldap_client()
-    # pwsh_runner = build_pwsh_runner()
 
     deletion_service = UserDeletionService(ldap_client)
 

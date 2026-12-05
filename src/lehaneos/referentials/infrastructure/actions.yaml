@@ -34,3 +34,13 @@ actions:
     target: active_directory
     runner: powershell
     script: C:/lehaneos/scripts/create-permissions-share.ps1
+
+  add_member_share:
+    target: active_directory
+    runner: powershell
+    script: C:/lehaneos/scripts/add-member-share.ps1
+
+  remove_member_share:
+    target: active_directory
+    runner: powershell
+    script: C:/lehaneos/scripts/remove-member-share.ps1

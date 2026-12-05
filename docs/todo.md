@@ -59,3 +59,7 @@ create_ticket
 ```
 Cette évolution n'est pas nécessaire à ce stade du projet.
 Le besoin devra être validé par un cas d'usage réel (GLPI, Microsoft 365, agent MQTT, etc.) avant toute implémentation.
+
+Amélioration
+------------
+Prise en charge de l'ajout et de la suppression groupés de membres pour les partages collaboratifs.
