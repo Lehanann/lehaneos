@@ -20,7 +20,7 @@ actions:
     runner: powershell
     script: C:/lehaneos/scripts/delete-user.ps1
 
-  reset-password:
+  reset_password:
     target: active_directory
     runner: powershell
     script: C:/lehaneos/scripts/reset-password.ps1

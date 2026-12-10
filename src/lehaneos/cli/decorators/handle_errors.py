@@ -26,7 +26,7 @@ def handle_errors(func):
 
                 case ErrorCategory.TECHNICAL:
                     logger.error(
-                        "Category=[%s] - Code=[%s ERROR] - Type=<%s> - Message=%s",
+                        "Category=[%s] - Code=[%s] - Type=<%s> - Message=%s",
                          error_response.category, error_response.code, error_response.exception_type, error_response.message
                     )
                     typer.secho(
@@ -39,7 +39,7 @@ def handle_errors(func):
 
                 case ErrorCategory.UNKNOWN:
                     logger.exception(
-                        "Category=[%s] - Code=[%s ERROR] - Type=<%s> - Message=%s",
+                        "Category=[%s] - Code=[%s] - Type=<%s> - Message=%s",
                          error_response.category, error_response.code, error_response.exception_type, error_response.message
                     )
                     typer.secho(
