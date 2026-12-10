@@ -1,13 +1,14 @@
 import paramiko
-from paramiko.ssh_exception import NoValidConnectionsError, PasswordRequiredException
+from paramiko.ssh_exception import NoValidConnectionsError, PasswordRequiredException, AuthenticationException
 
 from lehaneos.core.ssh.exceptions import (
     SSHConnectionError,
     SSHEncodingError,
-    SSHError,
+    SSHUnexpectedError,
     SSHNotConnectedError,
     SSHPrivateKeyError,
     SSHTimeoutError,
+    SSHAuthenticationError,
 )
 from lehaneos.core.ssh.ssh_result import SSHResult
 
@@ -63,6 +64,8 @@ class SSHManager:
             SSHConnectionError: Raised when the host cannot be reached.
             SSHPrivateKeyError: Raised when the private key cannot be loaded.
             SSHError: Raised for any unexpected SSH error.
+            SSHAuthenticationError: Raised when SSH authentication fails.
+            SSHUnexpectedError: Raised when an SSH command execution fails.
         """
         if self._client is not None:
             return
@@ -89,9 +92,12 @@ class SSHManager:
             self._client = None
             raise SSHPrivateKeyError() from e
 
+        except AuthenticationException as e:
+            raise SSHAuthenticationError() from e
+
         except Exception as e:
             self._client = None
-            raise SSHError() from e
+            raise SSHUnexpectedError() from e
 
     def execute_command(self, command: str, stdin_data: str | None = None) -> SSHResult:
         """

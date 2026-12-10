@@ -8,12 +8,13 @@ from lehaneos.integrations.collaborative_share.services.collaborative_share_add_
 from lehaneos.integrations.collaborative_share.services.collaborative_share_provisioning_service import CollaborativeShareProvisioningService
 from lehaneos.integrations.collaborative_share.services.collaborative_share_remove_member_service import CollaborativeShareRemoveMemberService
 
-
+from lehaneos.cli.decorators.handle_errors import handle_errors
 
 app = typer.Typer()
 
 
 @app.command("create")
+@handle_errors
 def create_share(
         share_name: str = typer.Option(..., "--name", help="Share name"),
         owner_username: str = typer.Option(..., "--username", help="Owner username")
@@ -66,7 +67,6 @@ def create_share(
         typer.secho(f"# Create Security Groups in Active Directory", fg=typer.colors.BRIGHT_BLUE, )
         typer.secho(f"# =====================================================", fg=typer.colors.BRIGHT_BLUE, )
         provisioning = provision_collaborative_share.provision(share_name, owner_username, members_rw, members_ro)
-        # response = pwsh_runner.run(CREATE_SHARE_SCRIPT, provisioning)
         response = execution_runner.execute(plan, provisioning)
         typer.secho(f"  ✓ {response.message}: {response.data['share_name']}", fg=typer.colors.BRIGHT_GREEN, )
         typer.secho(f"# =====================================================", fg=typer.colors.BRIGHT_BLUE, )
@@ -79,6 +79,7 @@ def create_share(
         ldap_client.disconnect()
 
 @app.command("add-member")
+@handle_errors
 def add_member(
         share_name: str = typer.Option(..., "--share-name", help="Share name"),
         username: str = typer.Option(..., "--username", help="Username member"),
@@ -113,6 +114,7 @@ def add_member(
         ldap_client.disconnect()
 
 @app.command("remove-member")
+@handle_errors
 def remove_member(
         share_name: str = typer.Option(..., "--share-name", help="Share name"),
         username: str = typer.Option(..., "--username", help="Username member"),

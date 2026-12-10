@@ -4,7 +4,10 @@ from pathlib import Path
 
 from pydantic import BaseModel, ValidationError
 
-from lehaneos.core.exceptions.base import PowershellError
+from lehaneos.core.powershell.exceptions import (
+    PowerShellInvalidResponseError,
+    PowerShellExecutionError,
+)
 from lehaneos.core.powershell.powershell_result import PowerShellResult
 from lehaneos.core.powershell.powershell_status import PowerShellStatus
 from lehaneos.core.ssh.ssh_manager import SSHManager
@@ -39,12 +42,10 @@ class PowerShellRunner:
             fails or if the returned JSON is invalid.
         """
 
-        script_name = Path(script).stem
+        script_name = script
         payload = json.dumps(parameters.model_dump())
 
-        logger.info("Launching Powershell script")
-        logger.info("Script: %s", script)
-        logger.info("Arguments: %s", parameters)
+        logger.info("Launching PowerShell script: %s", script_name)
 
         pwsh_command = self._build_command(script)
         self.ssh_client.connect()
@@ -57,16 +58,12 @@ class PowerShellRunner:
 
         logger.info("Return code: %s", result.exit_status)
 
-        if result.stderr:
-            logger.error("Stderr: %s", result.stderr)
-
         try:
             response = PowerShellResult.model_validate_json(result.stdout)
         except ValidationError as e:
-            logger.error("Invalid PowerShell response: %s", result.stdout)
-            raise PowershellError("Invalid response returned by PowerShell") from e
+            raise PowerShellInvalidResponseError() from e
 
-        log_message = f"Module: {script_name} - {response.code} - {response.message}"
+        log_message = f"Module={script_name} - Code={response.code} - {response.message}"
 
         match response.status:
             case PowerShellStatus.SUCCESS:
@@ -76,8 +73,7 @@ class PowerShellRunner:
                 logger.warning(log_message)
 
             case PowerShellStatus.ERROR:
-                logger.error(log_message)
-                raise PowershellError(response.message)
+                raise PowerShellExecutionError()
 
         return response
 

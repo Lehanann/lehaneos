@@ -1,4 +1,4 @@
-import logging
+from lehaneos.settings.settings import settings
 
 from lehaneos.core.security.password_generator import PasswordGenerator
 from lehaneos.integrations.active_directory.exceptions import (
@@ -24,10 +24,6 @@ from lehaneos.integrations.active_directory.provisioning.repositories.service_re
 from lehaneos.integrations.active_directory.provisioning.schemas.user_account_provisioning import (
     UserAccountProvisioning,
 )
-from lehaneos.settings.settings import settings
-
-logger = logging.getLogger(__name__)
-
 
 class UserProvisioningService:
     def __init__(
@@ -56,11 +52,7 @@ class UserProvisioningService:
         )
         # Check username already exists if exists causes an error
         if self.active_directory_client.user_exists(username):
-            logger.error(
-                "User '%s' already exists in Active Directory.",
-                username,
-            )
-            raise ActiveDirectoryUserAlreadyExistsError("User already exists.")
+            raise ActiveDirectoryUserAlreadyExistsError(username)
 
         # ======================================================
         # Job Information
@@ -68,11 +60,7 @@ class UserProvisioningService:
         # Get job and check exists if not found causes an error
         job = self.job_repository.get_job(job_name)
         if job is None:
-            logger.error(
-                "Job '%s' not found.",
-                job_name,
-            )
-            raise ActiveDirectoryJobNotFoundError("Job not found.")
+            raise ActiveDirectoryJobNotFoundError(job_name)
         # ======================================================
         # Service Information
         # ======================================================
@@ -82,33 +70,16 @@ class UserProvisioningService:
         if job.service:
             service = self.service_repository.get_service(job.service)
             if service is None:
-                logger.error(
-                    "Service '%s' not found.",
-                    job.service,
-                )
-                raise ActiveDirectoryServiceNotFoundError("Service not found.")
+                raise ActiveDirectoryServiceNotFoundError(job.service)
             department = self.organization_repository.get_department(service.department)
             if department is None:
-                logger.error(
-                    "Department '%s' not found.",
-                    service.department,
-                )
-                raise ActiveDirectoryDepartmentNotFoundError(
-                    "Department not found."
-                )
+                raise ActiveDirectoryDepartmentNotFoundError(service.department)
         else:
             if job.department is None:
-                logger.error(
-                    "Job '%s' has not department.",
-                    job_name
-                )
-                raise ActiveDirectoryJobNotFoundError("Job Department not found.")
+                raise ActiveDirectoryJobNotFoundError(job_name)
             department = self.organization_repository.get_department(job.department)
             if department is None:
-                logger.error(
-                    "Department '%s' not found.",
-                )
-                raise ActiveDirectoryOrganizationUnitNotFoundError("Department not found.")
+                raise ActiveDirectoryDepartmentNotFoundError(job.department)
 
         # ======================================================
         # Company Information
@@ -116,8 +87,7 @@ class UserProvisioningService:
         # Get company and check if is not None
         company = self.organization_repository.get_company()
         if company is None:
-            logger.error("Company not found.")
-            raise ActiveDirectoryCompanyNotFoundError("Company not found.")
+            raise ActiveDirectoryCompanyNotFoundError()
 
         # ======================================================
         # User Account Construction
@@ -145,24 +115,14 @@ class UserProvisioningService:
             job.organization_unit
         )
         if organization_unit is None:
-            logger.error(
-                "Organization unit '%s' not found.",
-                job.organization_unit,
-            )
-            raise ActiveDirectoryOrganizationUnitNotFoundError(
-                "Organization unit not found."
-            )
+            raise ActiveDirectoryOrganizationUnitNotFoundError(job.organization_unit)
 
         # Build groups_dn
         groups_dn: list[str] = []
         for group in job.groups:
             ad_group = self.active_directory_client.search_group(group)
             if ad_group is None:
-                logger.error(
-                    "Group '%s' not found.",
-                    group,
-                )
-                raise ActiveDirectoryGroupNotFoundError("Group not found.")
+                raise ActiveDirectoryGroupNotFoundError(group)
             groups_dn.append(ad_group.distinguished_name)
 
         # ======================================================

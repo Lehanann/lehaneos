@@ -25,9 +25,12 @@ from lehaneos.integrations.active_directory.provisioning.services.user_provision
     UserProvisioningService,
 )
 
+from lehaneos.cli.decorators.handle_errors import handle_errors
+
 app = typer.Typer()
 
 @app.command("create")
+@handle_errors
 def create_user(
     firstname: str = typer.Option(..., "--firstname" , help="User First name",),
     lastname: str = typer.Option(..., "--lastname" , help="User Last name",),
@@ -50,7 +53,6 @@ def create_user(
     job_identifier = select_job()
 
     ldap_client = build_ldap_client()
-    # pwsh_runner = build_pwsh_runner()
 
     provision_user = UserProvisioningService(
         ldap_client,
@@ -81,6 +83,7 @@ def create_user(
         ldap_client.disconnect()
 
 @app.command("delete")
+@handle_errors
 def delete_user(username: str = typer.Option(
     ...,"--username" , help="User username")
 ) -> None:
@@ -115,7 +118,9 @@ def delete_user(username: str = typer.Option(
     finally:
         ldap_client.disconnect()
 
+
 @app.command("disable")
+@handle_errors
 def disable_user(username: str = typer.Option(
     ...,"--username" , help="User username"
 )) -> None:
@@ -131,7 +136,7 @@ def disable_user(username: str = typer.Option(
         None.
     """
     ldap_client = build_ldap_client()
-    #pwsh_runner = build_pwsh_runner()
+
     organization_repo = OrganizationRepository()
     disable_service = UserDisableService(ldap_client, organization_repo)
 
@@ -140,12 +145,12 @@ def disable_user(username: str = typer.Option(
 
     plan = execution_svc.get_execution_plan("disable_user")
 
+
     try:
         typer.secho(f"# =====================================================", fg=typer.colors.BRIGHT_MAGENTA, )
         typer.secho(f"# Disable User Account Active Directory", fg=typer.colors.BRIGHT_MAGENTA, )
         typer.secho(f"# =====================================================", fg=typer.colors.BRIGHT_MAGENTA, )
         disabled_user = disable_service.disable(username,DISABLED_OU)
-        # response = pwsh_runner.run(DISABLE_USER_SCRIPT, disabled_user)
         response = execution_runner.execute(plan, disabled_user)
         typer.secho(f"  ✓ {response.message}: {response.data['display_name']}({response.data['username']})", fg=typer.colors.BRIGHT_GREEN, )
         typer.secho(f"# =====================================================", fg=typer.colors.BRIGHT_MAGENTA, )
@@ -153,6 +158,7 @@ def disable_user(username: str = typer.Option(
         ldap_client.disconnect()
 
 @app.command("enable")
+@handle_errors
 def enable_user(username: str = typer.Option(
     ...,"--username" , help="User username"
 )) -> None:
@@ -168,7 +174,6 @@ def enable_user(username: str = typer.Option(
         None.
     """
     ldap_client = build_ldap_client()
-    # pwsh_runner = build_pwsh_runner()
 
     enable_service = UserEnableService(ldap_client)
 
@@ -182,7 +187,6 @@ def enable_user(username: str = typer.Option(
         typer.secho(f"# Ensable User Account Active Directory", fg=typer.colors.BRIGHT_CYAN, )
         typer.secho(f"# =====================================================", fg=typer.colors.BRIGHT_CYAN, )
         enabled_user = enable_service.enable(username, ENABLED_OU )
-        # response = pwsh_runner.run(ENABLE_USER_SCRIPT, enabled_user)
         response = execution_runner.execute(plan, enabled_user)
         typer.secho(f"  ✓ {response.message}: {response.data['username']}", fg=typer.colors.BRIGHT_GREEN, )
         typer.secho(f"# =====================================================", fg=typer.colors.BRIGHT_CYAN, )
@@ -190,6 +194,7 @@ def enable_user(username: str = typer.Option(
         ldap_client.disconnect()
 
 @app.command("reset-password")
+@handle_errors
 def reset_password(username: str = typer.Option(
     ...,"--username" , help="User username"
 )) -> None:
@@ -205,7 +210,6 @@ def reset_password(username: str = typer.Option(
         None.
     """
     ldap_client = build_ldap_client()
-    # pwsh_runner = build_pwsh_runner()
 
     user_reset_password_service = UserResetPasswordService(ldap_client)
 
@@ -220,7 +224,6 @@ def reset_password(username: str = typer.Option(
         typer.secho(f"# =====================================================", fg=typer.colors.BRIGHT_YELLOW, )
         reset_password_user = user_reset_password_service.reset_password(username)
         typer.secho(f"  New Temporary Password: {reset_password_user.new_password}", fg=typer.colors.BRIGHT_WHITE, )
-        # response = pwsh_runner.run(RESET_PASSWORD_SCRIPT, reset_password_user)
         response = execution_runner.execute(plan, reset_password_user)
         typer.secho(f"# -----------------------------------------------------", fg=typer.colors.BRIGHT_YELLOW, )
         typer.secho(f"  ✓ {response.message}: {response.data['username']}", fg=typer.colors.GREEN, )

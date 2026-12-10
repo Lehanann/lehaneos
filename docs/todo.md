@@ -20,6 +20,14 @@ Backlog technique
   * introduire UserLifecycleMove
   * supprimer UserIdentityLifecycle générique
 
+----------------
+- Réduire le couplage entre les domaines Active Directory et Collaborative Share
+  * Extraire les composants LDAP génériques vers une couche de connecteurs partagés.
+  * Évaluer l'introduction d'un package connectors/ pour les accès aux systèmes externes (LDAP, API, Database...).
+
+---------------
+Créer une exception métier dédiée aux jobs invalides/incomplets.
+
 ---
 
 Backlog architecture
@@ -63,3 +71,14 @@ Le besoin devra être validé par un cas d'usage réel (GLPI, Microsoft 365, age
 Amélioration
 ------------
 Prise en charge de l'ajout et de la suppression groupés de membres pour les partages collaboratifs.
+
+✅ SUCCESS
+❌ ERROR
+⚠️ WARNING
+💥 CRITICAL / UNHANDLED EXCEPTION
+ℹ️ INFO
+🔎 DEBUG / SEARCH
+🚀 START / EXECUTION
+🔒 SECURITY
+📄 REPORT
+🎯 ACTION

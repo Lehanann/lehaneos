@@ -279,3 +279,62 @@ Les points suivants restent à définir :
 - Gestion des erreurs lors du transfert.
 - Gestion des versions des scripts.
 - Mode de sélection des cibles d'exécution.
+
+# ADR-006
+
+## Statut
+
+Proposé
+
+## Contexte
+Le module CollaborativeShare utilise actuellement
+ActiveDirectoryClient pour effectuer des recherches LDAP.
+
+Cette dépendance introduit un couplage entre deux domaines
+fonctionnels distincts :
+- Active Directory
+- Collaborative Share
+
+Or ActiveDirectoryClient fournit principalement
+des fonctionnalités LDAP génériques qui pourraient
+être réutilisées par d'autres modules.
+
+## Décision
+
+Le composant ActiveDirectoryClient semble représenter
+une abstraction LDAP générique plutôt qu'un composant métier
+spécifique à Active Directory.
+
+Son déplacement vers une couche infrastructure dédiée
+sera évalué lors d'une future refonte de l'arborescence.
+
+## Conséquences
+CollaborativeShare ne dépendrait plus d'Active Directory
+mais d'une interface LDAP.
+
+Réduction du couplage entre les domaines métier.
+
+## Arborescence cible
+L'arborescence cible est indicative
+et pourra évoluer selon les besoins futurs du projet.
+```
+text
+.
+lehaneos
+├── ... 
+├── core/
+│   ├── ...
+│   ├── execution
+│   ├── powershell
+│   ├── ...
+│   ├── ssh
+│   └── ...
+├── connectors/
+│   ├── ldap
+│   ├── api
+│   ├── database
+│   └── ....
+├── integrations/
+└── ...
+
+```

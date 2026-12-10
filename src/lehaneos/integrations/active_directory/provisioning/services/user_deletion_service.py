@@ -1,14 +1,12 @@
-import logging
-
 from lehaneos.integrations.active_directory.exceptions import (
     ActiveDirectoryUserNotFoundError,
     ActiveDirectoryUserNotDisabledError,
+    ActiveDirectoryUserNotInDisabledOUError,
 )
 
 from lehaneos.integrations.active_directory.ldap_client import ActiveDirectoryClient
 from lehaneos.integrations.active_directory.provisioning.schemas.user_identity import UserIdentity
 
-logger = logging.getLogger(__name__)
 
 class UserDeletionService:
     def __init__(self, active_directory_client: ActiveDirectoryClient) -> None:
@@ -31,23 +29,13 @@ class UserDeletionService:
         user = self.active_directory_client.search_user(username)
         # Check username if not exists causes an error
         if user is None:
-            logger.error(
-                "User '%s' does not exist in Active directory.",
-                username,
-            )
-            raise ActiveDirectoryUserNotFoundError(f"User not found.")
+            raise ActiveDirectoryUserNotFoundError(username)
 
         if not user.is_disabled:
-            logger.error(
-                "User '%s' is not disabled in Active Directory.",
-            )
-            raise ActiveDirectoryUserNotDisabledError(f"User is not disabled.")
+            raise ActiveDirectoryUserNotDisabledError(username)
 
         if "OU=Disabled" not in user.parent_ou_dn:
-            logger.error(
-                "User '%s' is not to OU=Disabled in Active Directory.",
-            )
-            raise ActiveDirectoryUserNotDisabledError(f"User is not to OU=Disabled.")
+            raise ActiveDirectoryUserNotInDisabledOUError(username)
 
         return UserIdentity(
             username=user.username,

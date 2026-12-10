@@ -1,8 +1,10 @@
-import logging
 from pathlib import Path
 
-from lehaneos.integrations.active_directory.exceptions import ActiveDirectoryUserNotFoundError, \
-    ActiveDirectoryOrganizationUnitNotFoundError
+from lehaneos.integrations.active_directory.exceptions import (
+    ActiveDirectoryUserNotFoundError,
+    ActiveDirectoryOrganizationUnitNotFoundError,
+    ActiveDirectoryUserIncompleteProfileError
+)
 from lehaneos.integrations.collaborative_share.exceptions import (
     CollaborativeShareGroupAlreadyExistsError,
     CollaborativeShareMemberNotFoundError,
@@ -12,8 +14,6 @@ from lehaneos.integrations.active_directory.ldap_client import ActiveDirectoryCl
 from lehaneos.integrations.collaborative_share.builders.collaborative_share_builder import CollaborativeShareBuilder
 from lehaneos.integrations.collaborative_share.schemas.collaborative_share import CollaborativeShareProvisioning
 from lehaneos.settings.settings import settings
-
-logger = logging.getLogger(__name__)
 
 class CollaborativeShareProvisioningService:
     def __init__(
@@ -33,46 +33,27 @@ class CollaborativeShareProvisioningService:
         group_rw = self.active_directory_client.search_group(group_rw_name)
         # Check group RW does not exist
         if group_rw is not None:
-            logger.error(
-                "Group RW name '%s' already exists in Active Directory.",
-                group_rw_name,
-            )
-            raise CollaborativeShareGroupAlreadyExistsError("Group RW name already exists in Active Directory.")
+            raise CollaborativeShareGroupAlreadyExistsError(group_rw_name)
 
         # Check group RO does not exist
         group_ro = self.active_directory_client.search_group(group_ro_name)
         if group_ro is not None:
-            logger.error(
-                "Group RO name '%s' already exists in Active Directory.",
-                group_ro_name,
-            )
-            raise CollaborativeShareGroupAlreadyExistsError("Group RO name already exists in Active Directory.")
+            raise CollaborativeShareGroupAlreadyExistsError(group_ro_name)
 
         # ====================================================================
         # Owner
         # ====================================================================
         owner = self.active_directory_client.search_user(owner_username)
         # Check owner exist in Active Directory.
+        missing_attributes = []
         if owner is None:
-            logger.error(
-                "User '%s' not found in Active Directory.",
-                owner_username,
-            )
-            raise ActiveDirectoryUserNotFoundError(f"User { owner_username} not found.")
-
+            raise ActiveDirectoryUserNotFoundError(owner_username)
         if owner.display_name is None:
-            logger.error(
-                "User display name '%s' does not exist in Active Directory.",
-                owner_username,
-            )
-            raise ActiveDirectoryUserNotFoundError("User display name does not exist in Active Directory.")
-
+            missing_attributes.append('display_name')
         if owner.title is None:
-            logger.error(
-                "User title '%s' does not exist in Active Directory.",
-                owner_username,
-            )
-            raise ActiveDirectoryUserNotFoundError("User title does not exist in Active Directory.")
+            missing_attributes.append('title')
+        if missing_attributes:
+            raise ActiveDirectoryUserIncompleteProfileError(owner_username, missing_attributes)
 
         # ====================================================================
         # Members
@@ -95,24 +76,13 @@ class CollaborativeShareProvisioningService:
                 members_list_ro.append(member)
 
         if invalid_members:
-            logger.error(
-                "Unknown members in Active Directory: %s",
-                ", ".join(invalid_members),
-            )
-            raise CollaborativeShareMemberNotFoundError(
-                f"Unknown members: {', '.join(invalid_members)}"
-            )
+            raise CollaborativeShareMemberNotFoundError(', '.join(invalid_members))
 
         # ====================================================================
         # Directory Path
         # ====================================================================
         if Path(directory_path).exists():
-            logger.error(
-                "Directory path '%s' already exists.",
-                directory_path,
-            )
-            raise CollaborativeShareDirectoryAlreadyExistsError(
-                f"Share '{share_name}' already exists.")
+            raise CollaborativeShareDirectoryAlreadyExistsError(share_name)
 
         # ====================================================================
         # Directory Path
@@ -120,10 +90,7 @@ class CollaborativeShareProvisioningService:
 
         organizational_unit = self.active_directory_client.search_organizational_unit(settings.share_cn)
         if organizational_unit is None:
-            logger.error(
-                "Organizational unit does not exist in Active Directory."
-            )
-            raise ActiveDirectoryOrganizationUnitNotFoundError("Organizational unit does not exist in Active Directory.")
+            raise ActiveDirectoryOrganizationUnitNotFoundError(settings.share_cn)
 
         return CollaborativeShareProvisioning(
             name=share_name.strip(),

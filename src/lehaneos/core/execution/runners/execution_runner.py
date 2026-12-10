@@ -6,7 +6,7 @@ from lehaneos.settings.settings import settings
 from lehaneos.core.ssh.ssh_manager import SSHManager
 from lehaneos.core.execution.schemas.execution_plan import ExecutionPlan
 from lehaneos.core.powershell.powershell_runner import PowerShellRunner
-
+from lehaneos.core.execution.exceptions import ExecutionUnsupportedRunnerError
 
 class ExecutionRunner:
 
@@ -21,4 +21,4 @@ class ExecutionRunner:
                 encoding=settings.ssh_encoding,
             ))
             return powershell_runner.run(Path(plan.script), parameters)
-        raise NotImplementedError(f"Unsupported runner {plan.runner}")
+        raise ExecutionUnsupportedRunnerError(plan.runner)

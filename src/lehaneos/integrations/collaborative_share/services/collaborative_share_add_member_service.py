@@ -1,5 +1,3 @@
-import logging
-
 from lehaneos.integrations.collaborative_share.enums.access_mode import CollaborativeShareAccessMode
 
 from lehaneos.integrations.active_directory.exceptions import (
@@ -15,8 +13,6 @@ from lehaneos.integrations.active_directory.ldap_client import ActiveDirectoryCl
 from lehaneos.integrations.collaborative_share.builders.collaborative_share_builder import CollaborativeShareBuilder
 from lehaneos.integrations.collaborative_share.schemas.collaborative_share_membership import CollaborativeShareMembership
 
-
-logger = logging.getLogger(__name__)
 
 class CollaborativeShareAddMemberService:
 
@@ -51,11 +47,7 @@ class CollaborativeShareAddMemberService:
 
     def _ensure_user_exists(self, username: str) -> None:
         if not self.active_directory_client.user_exists(username):
-            logger.warning(
-                "User %s does not exist",
-                username
-            )
-            raise ActiveDirectoryUserNotFoundError(f"User {username} does not exist")
+            raise ActiveDirectoryUserNotFoundError(username)
 
 
     def _ensure_groups_exist(
@@ -64,12 +56,7 @@ class CollaborativeShareAddMemberService:
     ) -> None:
         for group_name in group_names:
             if not self.active_directory_client.group_exists(group_name):
-                logger.warning(
-                    "Group %s does not exist",
-                    group_name
-                )
-                raise ActiveDirectoryGroupNotFoundError(
-                    f"Group'{group_name} does not exist")
+                raise ActiveDirectoryGroupNotFoundError(group_name)
 
     @staticmethod
     def _resolve_group(
@@ -84,6 +71,4 @@ class CollaborativeShareAddMemberService:
             case CollaborativeShareAccessMode.RO:
                 return group_ro
             case _:
-                raise CollaborativeShareAccessModeError(
-                    f"Unsupported access mode '{access_mode!r}'"
-                )
+                raise CollaborativeShareAccessModeError(access_mode)

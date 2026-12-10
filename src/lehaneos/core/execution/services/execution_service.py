@@ -18,21 +18,12 @@ class ExecutionService:
         action = self.action_repository.get_execution_action(action_name)
 
         if action is None:
-            logger.error(
-                "Action %s not found.",
-                action_name
-            )
-            raise ExecutionActionNotFoundError("Action not found.")
+            raise ExecutionActionNotFoundError(action_name)
 
         target = self.target_repository.get_execution_target(action.target)
 
         if target is None:
-            logger.error(
-                "Target '%s' referenced by action '%s' not found.",
-                action.target,
-                action_name
-            )
-            raise ExecutionTargetNotFoundError("Target not found.")
+            raise ExecutionTargetNotFoundError(action.target, action_name)
 
         execution_plan = ExecutionPlan(
             action_name=action.name,

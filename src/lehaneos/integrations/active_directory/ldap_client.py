@@ -1,11 +1,10 @@
 import logging
 from typing import Literal
 
-from ldap3 import ALL, Connection, Entry, Server, SUBTREE, LEVEL, BASE
+from ldap3 import ALL, Connection, Entry, Server, SUBTREE
 from lehaneos.integrations.active_directory.exceptions import (
     ActiveDirectoryConnectionError,
     ActiveDirectoryGroupNotFoundError,
-    ActiveDirectorySearchError,
     ActiveDirectoryUserNotFoundError,
 )
 from lehaneos.integrations.active_directory.mappers import ADGroupMapper, ADUserMapper, ADOrganizationalUnitMapper
@@ -41,7 +40,7 @@ class ActiveDirectoryClient:
             )
             if not self.connection.bind():
                 logger.error("Unable to connect to LDAP Server")
-                raise ActiveDirectoryConnectionError("Unable to connect to LDAP Server")
+                raise ActiveDirectoryConnectionError()
             logger.info("Connected to LDAP Server")
         else:
             logger.info("LDAP Server already connected")
@@ -73,7 +72,7 @@ class ActiveDirectoryClient:
         """
         if self.connection is None:
             logger.error("LDAP search attempted without an active connection")
-            raise ActiveDirectorySearchError("LDAP Server not established")
+            raise ActiveDirectoryConnectionError()
         if attributes is None:
             attributes = ["*"]
         self.connection.search(
@@ -127,7 +126,7 @@ class ActiveDirectoryClient:
         """
         user = self.search_user(username)
         if user is None:
-            raise ActiveDirectoryUserNotFoundError(f"User '{username}' not found.")
+            raise ActiveDirectoryUserNotFoundError(username)
         return user.groups
 
     # =================================================================================
@@ -178,7 +177,7 @@ class ActiveDirectoryClient:
         """
         group = self.search_group(group_name)
         if group is None:
-            raise ActiveDirectoryGroupNotFoundError(f"Group '{group_name}' not found.")
+            raise ActiveDirectoryGroupNotFoundError(group_name)
         return group.members
 
     def is_member_of(self, username: str, group_name: str) -> bool:
@@ -200,10 +199,10 @@ class ActiveDirectoryClient:
         """
         user = self.search_user(username)
         if user is None:
-            raise ActiveDirectoryUserNotFoundError(f"User '{username}' not found.")
+            raise ActiveDirectoryUserNotFoundError(username)
         group = self.search_group(group_name)
         if group is None:
-            raise ActiveDirectoryGroupNotFoundError(f"Group '{group_name}' not found.")
+            raise ActiveDirectoryGroupNotFoundError(group_name)
         return user.distinguished_name in group.members_dn
 
     # =================================================================================
