@@ -1,183 +1,93 @@
-# LehanEOS - Architecture Decision Records (ADR)
+# LehanEOS - Architecture Decision Records
 
-Version: 2.0
-Auteur: Yohan Grondin
-Statut: Actif
+**Version :** 2.1  
+**Auteur :** Yohan Grondin  
+**Statut :** Registre des décisions
 
----
-
-# ADR-001 - LDAP comme couche de lecture Active Directory
-
-## Statut
-Accepté
-
-## Décision
-LDAP3 est utilisé pour toutes les opérations de lecture Active Directory.
-
-## Contexte
-LehanEOS s'appuie sur Active Directory comme source principale d'identité pour les fonctionnalités IAM de la V1.
-
-Les opérations suivantes sont réalisées depuis Python :
-- recherche utilisateur ;
-- recherche groupe ;
-- validation métier ;
-- vérification d'unicité ;
-- contrôle des prérequis.
-
-## Conséquences
-- LDAP devient la couche de lecture Active Directory.
-- Les règles métier restent implémentées en Python.
-- Les opérations d'écriture ne sont pas réalisées via LDAP.
-- Les services métier sont découplés des cmdlets PowerShell.
+> Une ADR acceptée peut décrire une cible non encore implémentée. L'état de réalisation est indiqué séparément pour éviter toute confusion.
 
 ---
 
-# ADR-002 - PowerShell comme couche d'écriture Active Directory
+## ADR-001 - LDAP comme couche de lecture Active Directory
+**Statut : Accepté. Implémenté pour les lectures IAM actuelles.**
 
-## Statut
-Accepté
+### Contexte
+LehanEOS doit rechercher utilisateurs, groupes et OU, vérifier l'unicité et valider les préconditions sans dépendre de scripts PowerShell de lecture.
 
-## Décision
-PowerShell est utilisé pour toutes les opérations d'écriture Active Directory.
+### Décision
+Utiliser `ldap3` pour la consultation Active Directory. Conserver les contrôles métier dans les services Python.
 
-## Contexte
-Les opérations suivantes nécessitent une modification de l'infrastructure Active Directory :
-
-- création utilisateur ;
-- modification utilisateur ;
-- désactivation utilisateur ;
-- réactivation utilisateur ;
-- suppression utilisateur ;
-- gestion des groupes ;
-- gestion des partages collaboratifs.
-
-## Conséquences
-- Python orchestre les traitements.
-- PowerShell réalise les opérations système.
-- Les scripts retournent un format standardisé JSON.
-- L'orchestrateur LehanEOS reste indépendant des implémentations PowerShell.
+### Conséquences
+Le client LDAP est actuellement sous `integrations/iam/`. Son éventuelle extraction est traitée dans l'ADR-006. Les écritures sont traitées par l'ADR-002.
 
 ---
 
-# ADR-003 - Source de vérité IAM de la V1
+## ADR-002 - PowerShell comme mécanisme d'écriture
+**Statut : Accepté. Implémenté pour les actions actuelles.**
 
-## Statut
-Accepté
+### Contexte
+Les modifications de comptes, groupes et partages nécessitent des opérations Windows et Active Directory ciblées.
 
-## Décision
-Active Directory est la source de vérité des identités pour la V1.
+### Décision
+Python valide et orchestre ; des scripts PowerShell minimaux effectuent les actions système et retournent un JSON normalisé. La création des partages peut cibler un serveur de fichiers distinct du contrôleur de domaine.
 
-## Contexte
-LehanEOS ne dispose pas encore d'un SIRH ni d'une base PostgreSQL dédiée.
-
-Les identités et habilitations sont donc maintenues dans Active Directory.
-
-Les référentiels organisationnels sont maintenus dans des fichiers YAML.
-
-## Conséquences
-- Aucun stockage IAM applicatif n'est maintenu.
-- Active Directory reste la source de vérité des identités.
-- Les référentiels YAML décrivent l'organisation métier.
-- Cette décision sera réévaluée lors de l'introduction du SIRH.
+### Conséquences
+Le moteur d'exécution choisit la cible ; les scripts ne portent pas les règles métier applicatives. L'authentification et les délégations sont limitées au nécessaire.
 
 ---
 
-# ADR-004 - Validation progressive de la plateforme
+## ADR-003 - Source de vérité IAM de la V1
+**Statut : Accepté. Applicable à la V1 actuelle.**
 
-## Statut
-Superseded
+### Contexte
+Le SIRH et sa persistance PostgreSQL ne sont pas encore mis en place.
 
-## Décision historique
-La V0.1 visait à valider les fondations techniques avant l'introduction d'une API, d'une base de données et d'une interface Web.
+### Décision
+Active Directory reste la source de vérité des identités et habilitations IAM ; les référentiels organisationnels actuels sont en YAML.
 
-## Contexte
-Cette décision a permis la validation du flux :
-
-CLI → Python → LDAP → PowerShell → Active Directory
-
-## Évolution
-Cette ADR est désormais historique.
-
-LehanEOS évolue vers :
-- FastAPI ;
-- Next.js ;
-- SIRH ;
-- SSAP.
+### Conséquences
+Réexaminer la séparation des données RH et IAM lors de l'introduction du SIRH, sans supposer que PostgreSQL remplacera Active Directory.
 
 ---
 
-# ADR-005 - Moteur d'exécution centralisé
+## ADR-004 - Validation progressive des fondations
+**Statut : Historique (périmètre V0.1 terminé).**
 
-## Statut
-Accepté (Implémentation partielle)
+### Contexte et décision
+Privilégier initialement Python, Typer, LDAP et PowerShell, sans introduire prématurément PostgreSQL, API ou frontend.
 
-## Décision
-Les actions LehanEOS sont décrites par un moteur d'exécution centralisé composé de :
-
-- ExecutionAction ;
-- ExecutionTarget ;
-- ExecutionPlan ;
-- ExecutionRunner.
-
-## Contexte
-Les actions ne doivent plus être couplées à un serveur unique.
-
-Chaque action décrit :
-- son runner ;
-- son transport ;
-- sa cible ;
-- son script.
-
-## Conséquences
-Les actions sont configurées dans des référentiels YAML.
-
-Exemple :
-
-```yaml
-actions:
-  create_user:
-    target: active_directory
-    runner: powershell
-    script: C:/lehaneos/scripts/create-user.ps1
-```
-
-Les cibles sont décrites séparément :
-
-```yaml
-targets:
-  active_directory:
-    host: dc01.lehaneos.lan
-    transport: ssh
-```
-
-Cette approche prépare :
-- Ansible ;
-- MQTT ;
-- GLPI ;
-- ERP ;
-- Microsoft 365.
+### Conséquences
+Cette décision explique la progression initiale mais ne constitue plus une interdiction active. La V1 fonctionne et les prochaines étapes incluent FastAPI, Next.js et SIRH.
 
 ---
 
-# ADR-006 - Isolation des connecteurs d'infrastructure
+## ADR-005 - Centralisation de l'exécution et stratégie des scripts
+**Statut : Accepté pour le moteur d'exécution ; transfert temporaire des scripts proposé, non implémenté.**
 
-## Statut
-Proposé
+### Contexte
+Les opérations IAM et Collaborative Share doivent être exécutées sur différentes cibles Windows. Le passage d'un serveur à un autre a mis en évidence la contrainte de double saut Kerberos.
 
-## Décision
-Les composants LDAP doivent être considérés comme des connecteurs d'infrastructure et non comme des composants Active Directory.
+### Décision implémentée
+Utiliser `ExecutionAction`, `ExecutionTarget`, `ExecutionPlan`, `ExecutionService` et `ExecutionRunner`. Les référentiels `actions.yaml` et `targets.yaml` décrivent les actions et les cibles. Le chemin de script indiqué dans `actions.yaml` est actuellement **un chemin présent sur le serveur Windows cible**.
 
-## Contexte
-Le composant ActiveDirectoryClient fournit principalement :
+### Orientation future
+Conserver les scripts comme artefacts de LehanEOS, les transférer temporairement sur la cible, les exécuter, récupérer le résultat puis nettoyer les fichiers temporaires. Cette orientation exige encore une conception du transfert, des permissions, de l'intégrité, du nettoyage et des échecs.
 
-- bind LDAP ;
-- recherche LDAP ;
-- requêtes LDAP.
+### Conséquences
+Ne pas valider un script distant avec `Path.exists()` sur l'hôte local Linux. Ne pas annoncer la distribution automatique des scripts comme opérationnelle.
 
-Ces fonctionnalités peuvent être réutilisées par d'autres modules.
+---
 
-## Arborescence cible
+## ADR-006 - Extraction des connecteurs LDAP partagés
+**Statut : Proposé. Non implémenté.**
 
+### Contexte
+Le client LDAP se trouve désormais dans `integrations/iam/`, mais `collaborative_share` l'utilise également. Il existe donc un couplage entre domaines.
+
+### Décision envisagée
+Étudier l'extraction des opérations LDAP réellement génériques vers `connectors/ldap/`. Conserver dans IAM les mappers et exceptions portant une signification métier IAM. Les exceptions purement techniques LDAP pourraient suivre le connecteur.
+
+### Arborescence indicative
 ```text
 lehaneos/
 ├── core/
@@ -185,124 +95,49 @@ lehaneos/
 │   ├── ldap/
 │   ├── api/
 │   └── database/
-├── integrations/
+└── integrations/
+    ├── iam/
+    └── collaborative_share/
 ```
 
-## Conséquences
-- Réduction du couplage.
-- Réutilisation facilitée.
-- Meilleure séparation entre métier et infrastructure.
+### Conséquences
+Ne pas déplacer aveuglément `ldap_client.py`, `mappers.py` et `exceptions.py` : analyser leurs responsabilités et dépendances avant tout refactoring.
 
 ---
 
-# ADR-007 - Gestion centralisée des erreurs
+## ADR-007 - Gestion centralisée des erreurs
+**Statut : Accepté. Implémenté dans le CLI actuel.**
 
-## Statut
-Accepté
+### Contexte
+Les erreurs dispersées, les messages incohérents et les `logger.error()` suivis d'un `raise` produisaient des doublons et des tracebacks peu lisibles.
 
-## Décision
-Toutes les erreurs LehanEOS doivent être représentées par des exceptions spécialisées dérivées de LehaneosError.
+### Décision
+Utiliser `LehaneosError` avec `message` et `code`, et les familles `LehaneosBusinessError` / `LehaneosTechnicalError`. `ErrorHandler` classe en BUSINESS, TECHNICAL ou UNKNOWN et produit un `ErrorResponse` (`category`, `code`, `message`, `exception_type`).
 
-Les composants métier ne réalisent pas le logging des erreurs.
+### Présentation et logging
+Le décorateur Typer `handle_errors` capture les exceptions de commande, présente les erreurs et journalise les catégories techniques et inconnues. Les erreurs inconnues peuvent conserver leur traceback dans les journaux protégés. Le Core ne dépend pas de Typer.
 
-Le logging et la présentation sont centralisés.
-
-## Contexte
-LehanEOS contient plusieurs domaines :
-
-- Active Directory ;
-- Collaborative Share ;
-- SSH ;
-- PowerShell ;
-- Execution Engine.
-
-Le logging dispersé dans les services créait des doublons et rendait les erreurs difficiles à maintenir.
-
-## Architecture retenue
-
-```text
-Exception
-↓
-ErrorHandler
-↓
-ErrorResponse
-↓
-Interface (CLI/API/GUI)
-↓
-Logger
-↓
-Présentation
-```
-
-## Classification
-
-### Business
-
-Erreur métier connue.
-
-Exemple :
-
-```text
-USER_NOT_FOUND
-```
-
-### Technical
-
-Erreur technique contrôlée.
-
-Exemple :
-
-```text
-SSH_CONNECTION_FAILED
-```
-
-### Unknown
-
-Erreur inattendue non prévue.
-
-Exemple :
-
-```text
-ZeroDivisionError
-```
-
-## Conséquences
-
-- Centralisation du logging.
-- Réduction du code dupliqué.
-- Uniformisation des messages.
-- Préparation de FastAPI.
-- Préparation d'interfaces graphiques futures.
+### Conséquences
+Les services lèvent les exceptions ; les interfaces choisissent le rendu. Le modèle sera réutilisable pour une future API, avec un adaptateur propre à FastAPI.
 
 ---
 
-# ADR-008 - Séparation Orchestration et Présentation
+## ADR-008 - Séparation du Core et des interfaces
+**Statut : Accepté. Appliqué aux composants décrits.**
 
-## Statut
-Accepté
+### Contexte
+LehanEOS dispose aujourd'hui d'un CLI Typer et prévoit une API et un portail.
 
-## Décision
-Le Core ne dépend d'aucune technologie de présentation.
+### Décision
+Conserver la logique métier, l'exécution et la normalisation des erreurs indépendantes des interfaces. Typer, FastAPI et une éventuelle GUI doivent adapter les mêmes services à leurs formats de présentation.
 
-## Contexte
-LehanEOS est actuellement piloté par Typer mais doit évoluer vers :
+### Conséquences
+Le Core n'importe pas Typer. Les interfaces gèrent affichage, codes de sortie ou réponses HTTP et journalisation au point de capture, sans dupliquer les règles métier.
 
-- FastAPI ;
-- Next.js ;
-- SSAP.
+---
 
-## Conséquences
-
-Le Core :
-
-- lève des exceptions ;
-- orchestre des actions ;
-- ne connaît ni Typer ni FastAPI.
-
-Les interfaces sont responsables :
-
-- de l'affichage ;
-- du logging ;
-- du format de sortie.
-
-Cette décision garantit la réutilisation du Core dans plusieurs interfaces.
+## Décisions encore à formaliser
+- Source de vérité et synchronisation entre SIRH PostgreSQL et IAM Active Directory.
+- Authentification, RBAC et SSO du portail.
+- Stratégie de transfert et de signature des scripts distants.
+- Cycle de vie des responsables métier de partages.

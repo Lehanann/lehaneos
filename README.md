@@ -1,239 +1,206 @@
 # LehanEOS
 
-Infrastructure & Automation Platform
-Identity & Access Management v1.0
+**Infrastructure & Automation Platform**  
+**Version fonctionnelle : V1 | Identity & Access Management & Collaborative Share**
 
-## Présentation
+LehanEOS est une plateforme modulaire d'orchestration du système d'information. Elle centralise des opérations métier et techniques sans chercher à remplacer les systèmes existants : Active Directory, serveurs de fichiers et, à terme, d'autres applications d'entreprise.
 
-LehanEOS est une plateforme modulaire d'orchestration du système d'information.
+> **État du projet :** V1 fonctionnelle, en phase de consolidation. Le portail Web, le SIRH et la base PostgreSQL ne sont pas encore implémentés.
 
-L'objectif du projet est de centraliser et d'automatiser différents processus métiers et techniques au travers d'une architecture modulaire.
+## Fonctionnalités disponibles
 
-LehanEOS n'a pas vocation à remplacer les solutions existantes telles que :
+### Identity & Access Management (IAM)
 
-- Active Directory
-- Microsoft 365
-- GLPI
-- ERP
-- CRM
+Gestion du cycle de vie des comptes Active Directory :
 
-Le projet agit comme une couche d'orchestration entre les différents systèmes.
+- création d'un compte avec validation des référentiels organisationnels ;
+- désactivation et déplacement dans l'OU `Disabled` ;
+- réactivation depuis l'OU `Disabled` ;
+- suppression contrôlée d'un compte désactivé ;
+- réinitialisation de mot de passe.
 
----
+Commandes principales :
 
-## Installation
+```shell
+lehaneos user create --firstname John --lastname Doe
+lehaneos user disable --username jdoe
+lehaneos user enable --username jdoe
+lehaneos user delete --username jdoe
+lehaneos user reset-password --username jdoe
+```
+
+Les paramètres complets sont disponibles avec `--help` sur chaque commande.
+
+### Collaborative Share
+
+- création de partages collaboratifs ;
+- création des groupes de sécurité RW/RO ;
+- gestion des membres des groupes ;
+- désignation d'un responsable métier à la création.
+
+```shell
+lehaneos share create --name CHIFFRAGES --username jdoe
+lehaneos share add-member --share-name CHIFFRAGES --username pmartin --access-mode RW
+lehaneos share remove-member --share-name CHIFFRAGES --username pmartin
+```
+
+Les groupes de partage suivent les conventions `GRP_SHARE_<NAME>_RW` et `GRP_SHARE_<NAME>_RO`.
+
+### Core d'orchestration
+
+- lecture Active Directory avec `ldap3` ;
+- services Python de validation métier ;
+- schémas Pydantic v2 ;
+- référentiels YAML pour l'organisation, les actions et les cibles ;
+- moteur d'exécution (`ExecutionService`, `ExecutionPlan`, `ExecutionRunner`) ;
+- exécution PowerShell distante via SSH ;
+- résultats PowerShell JSON normalisés ;
+- gestion centralisée des exceptions `BUSINESS`, `TECHNICAL` et `UNKNOWN`.
+
+## Architecture
+
+```text
+CLI Typer
+   |
+Services IAM / Collaborative Share
+   |
+Validation LDAP et référentiels YAML
+   |
+ExecutionService -> ExecutionPlan -> ExecutionRunner
+   |
+SSH -> PowerShell sur le serveur Windows cible
+   |
+Active Directory / Serveur de fichiers
+```
+
+Le Core est indépendant de l'interface CLI. Les exceptions sont normalisées en `ErrorResponse` et présentées par un adaptateur Typer. Une future API FastAPI pourra réutiliser les mêmes services.
+
+### Organisation du code
+
+```text
+src/lehaneos/
+├── cli/
+├── core/
+│   ├── error_handling/
+│   ├── exceptions/
+│   ├── execution/
+│   ├── powershell/
+│   └── ssh/
+├── integrations/
+│   ├── iam/
+│   │   ├── builders/
+│   │   ├── lifecycle/
+│   │   ├── repositories/
+│   │   └── schemas/
+│   └── collaborative_share/
+└── settings/
+```
+
+Le futur module `iam/directory/` accueillera les fonctionnalités de consultation READ ONLY. L'extraction éventuelle du client LDAP vers des connecteurs partagés est encore à l'étude (ADR-006).
+
+## Installation pour le développement
+
 ### Prérequis
-- Python 3.14.4
-- Powershell v7+
-- Active Directory
-- Compte de service disposant des droits nécessaires dans l'annuaire
 
-### Clonage du projet
+- Python 3.14.4 (version de référence documentée pour l'environnement actuel) ;
+- environnement Active Directory accessible ;
+- PowerShell 7+ sur les serveurs d'exécution Windows ;
+- accès SSH configuré sur les cibles ;
+- comptes techniques et délégations adaptés aux opérations.
+
+### Cloner le dépôt
+
 ```shell
 git clone https://github.com/Lehanann/lehaneos.git
 cd lehaneos
 ```
 
-### Création de l'environnement
+### Créer un environnement virtuel
+
 ```shell
 python -m venv .venv
 ```
-Linux:
+
+Linux :
+
 ```shell
 source .venv/bin/activate
 ```
-Windows:
+
+Windows PowerShell :
+
 ```powershell
 .\.venv\Scripts\Activate.ps1
 ```
 
-### Installation des dépendances
+### Installer les dépendances
+
 ```shell
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
-### Configuration
-Copiez le fichier :
+> Cette procédure reprend l'installation historiquement documentée. Vérifier les dépendances et le point d'entrée CLI dans le dépôt avant de la considérer comme une procédure de déploiement reproductible.
+
+### Configurer l'environnement
+
+Créer un fichier `.env` à partir de `.env.example`, puis renseigner les paramètres requis par la configuration actuelle.
+
 ```shell
 cp .env.example .env
 ```
-Puis renseignez les paramètres :
-```conf
-AD_SERVER=
-AD_USERNAME=
-AD_PASSWORD=
-```
 
-### Déploiement des scripts Powershell
-Les scripts PowerShell contenus dans :
+Ne jamais versionner `.env`, les clés privées ou les secrets. Utiliser des comptes de service à privilèges minimaux et protéger les fichiers de configuration. Les noms exacts des variables doivent être vérifiés dans `.env.example` et `settings`.
 
-**scripts/active_directory/**
+### Préparer les scripts PowerShell distants
 
-doivent être déployés sur le serveur d'administration désigné pour l'exécution des opérations Active Directory.
+Les chemins définis dans `actions.yaml`, par exemple `C:/lehaneos/scripts/create-user.ps1`, désignent **des fichiers présents sur le serveur Windows cible**. Les scripts doivent être déployés sur les cibles concernées avant exécution.
 
-### Vérification
-Lancer la commande :
+Le transfert temporaire automatisé des scripts est une orientation future (ADR-005), **pas une fonctionnalité actuellement implémentée**.
+
+### Vérifier le CLI
+
 ```shell
-python -m lehaneos.main user reset-password --username test
-```
-ou
-```shell
-python -m lehaneos.main user create --firstname John --lastname Doe
+lehaneos user create --help
+lehaneos user reset-password --help
 ```
 
----
+Les commandes qui modifient Active Directory ou les partages doivent être exécutées uniquement dans un environnement de test autorisé, avec des comptes dédiés.
 
-## Philosophie
+## Conventions et sécurité
 
-LehanEOS repose sur les principes suivants :
+- Documentation en français ; code et docstrings en anglais.
+- Services métier responsables des validations et des modèles, scripts PowerShell responsables des opérations système.
+- Erreurs typées avec code stable ; affichage utilisateur sans traceback brut.
+- Journaux techniques distincts des messages affichés à l'opérateur.
+- Aucun secret ou mot de passe temporaire dans les logs.
+- Contrôle des clés d'hôte SSH, délégations AD et politiques de secrets à consolider avant une exposition élargie.
 
-- Python = orchestration
-- PowerShell = exécution
-- LDAP = lecture
-- Connecteurs = intégrations externes
+Consulter [les conventions](docs/CONVENTIONS.md) et [la sécurité](docs/SECURITY.md) pour les règles détaillées.
 
-La logique métier doit rester dans Python.
+## Prochaines étapes
 
----
+1. Consolider la V1 et ajouter les consultations LDAP READ ONLY : utilisateurs, groupes de sécurité et membres.
+2. Construire FastAPI, Next.js et le SIRH avec une persistance PostgreSQL / SQLAlchemy adaptée aux données RH.
+3. Développer le SSAP.
+4. Étendre l'orchestration avec Ansible, d'abord pour les mises à jour de VM.
 
-## État du projet
-
-Version actuelle :
-
-```text
-V1.0.0 - Identity & Access Management
-```
-
-Objectif atteint :
-```text
-
-Livraison du premier domaine métier complet de LehanEOS :
-Identity & Access Management (IAM) pour Active Directory.
-
-Le projet permet désormais la gestion du cycle de vie utilisateur :
-création, désactivation, réactivation, suppression contrôlée et
-réinitialisation des mots de passe.
-```Technologies utilisées :
-
-- Python
-- Typer
-- LDAP3
-- PowerShell
-- Active Directory
-
-Éléments volontairement exclus :
-
-- Base de données
-- API REST
-- Frontend
-- MQTT
-- Microsoft 365
-- GLPI
-
-## Premier cas d'usage
-
-Fonctionnalités :
-
-- Validation des données
-- Génération du login
-- Génération de l'adresse email
-- Vérification LDAP
-- Création du compte Active Directory
-- Désactivation avec déplacement vers l'OU Disabled
-- Réactivation avec restauration vers l'OU Users
-- Suppression sécurisée des comptes désactivés
-- Réinitialisation de mot de passe
----
-
-## Active Directory IAM
-### User Lifecycle
-
-- Create user account
-- Disable user account
-- Enable user account
-- Delete disabled user account
-- Reset user password
-
-#### Validations
-
-- LDAP user existence validation
-- LDAP group validation
-- LDAP organizational unit validation
-- Disabled account validation
-- Organizational unit lifecycle validation
-
-Commande disponibles :
-```text
-lehaneos user create
-lehaneos user disable
-lehaneos user enable
-lehaneos user delete
-lehaneos user reset-password
-```
-
----
-
-## Architecture
-```text
-Operator
-↓ 
-CLI (Typer)
-↓
-IAM Domain Services
-↓
-LDAP / Repositories
-↓
-PowerShell Runner
-↓
-Active Directory
-```
-
----
-
-## Prochaine étape
-V1.1 - Resource Provisioning
-
-Objectifs :
-
-- SMB Share Provisioning
-- SMB Share Lifecycle Management
-- Security Group Automation
-
-Future domains:
-
-- SIRH
-- SSAP
-- Microsoft 365
-- FastAPI
-- Next.js
-
----
+Microsoft 365 et GLPI restent des évolutions conditionnelles selon les environnements disponibles et les besoins validés.
 
 ## Documentation
-La documentation du projet est disponible dans le dossier :
-```text
-docs/
-```
 
-Documents principaux :
+- [Architecture](docs/ARCHITECTURE.md)
+- [Décisions d'architecture (ADR)](docs/ADR.md)
+- [IAM](docs/IAM.md)
+- [Collaborative Share](docs/COLLABORATIVE-SHARE.md)
+- [Infrastructure Active Directory](docs/ACTIVE-DIRECTORY.md)
+- [Conventions](docs/CONVENTIONS.md)
+- [Sécurité](docs/SECURITY.md)
+- [Roadmap](docs/ROADMAP.md)
+- [TODO](docs/TODO.md)
+- [Ideas](docs/IDEAS.md)
 
-- architecture.md
-- roadmap.md
-- conventions.md
-- active-directory.md
-- security.md
-- ideas.md
-
----
-
-## Roadmap
-
-Les évolutions du projet sont décrites dans :
-
-```text
-docs/roadmap.md
-```
+> Les chemins de documentation ci-dessus supposent des fichiers dans `docs/` avec les noms indiqués. Adapter la casse si les fichiers du dépôt utilisent des noms minuscules.
 
 ## Licence
 
-Projet personnel en développement actif.
+Projet personnel en développement actif. Les conditions de licence et de redistribution restent à préciser dans un fichier de licence dédié.

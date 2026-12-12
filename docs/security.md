@@ -1,136 +1,63 @@
 # Sécurité LehanEOS
 
-**Document** : SECURITY
-**Version** : 1.0
-**Auteur** : Yohan Grondin
-**Dernière mise à jour** : 2026-09-24
+**Version :** 1.1  
+**Auteur :** Yohan Grondin  
+**Statut :** Principes V1 et contrôles à confirmer
 
----
+## Objectif
+Appliquer la sécurité par conception et le moindre privilège aux opérations IAM, LDAP, SSH, PowerShell et aux futures interfaces API et Web.
 
-## 1. Objectif
+## Principes
+- Séparer comptes humains, comptes de service et privilèges d'administration.
+- Ne pas utiliser de compte Domain Admin pour les opérations applicatives courantes.
+- Accorder des permissions minimales sur les OU, groupes, serveurs et partages concernés.
+- Traiter l'identité de l'opérateur, l'autorisation d'agir et la traçabilité comme des sujets distincts.
+- Ne pas présenter comme déployé un mécanisme encore prévu ou à vérifier.
 
-Ce document décrit les principes de sécurité appliqués à LehanEOS.
+## Secrets et configuration
+- Aucun mot de passe, token, secret JWT, clé privée ou chaîne de connexion sensible dans Git.
+- `.env` et variables d'environnement pour le développement, avec exclusion Git et permissions locales adaptées ; un coffre de secrets est à évaluer pour les environnements durables.
+- Générer des secrets aléatoires adaptés, limiter leur exposition, planifier leur rotation et révoquer immédiatement tout secret divulgué.
+- Ne jamais logger les payloads de provisioning contenant des mots de passe temporaires.
 
-LehanEOS est conçu selon le principe du moindre privilège et de la séparation des responsabilités.
+## LDAP et Active Directory
+- Compte de lecture LDAP dédié ; compte d'exécution des écritures distinct selon le modèle de délégation.
+- Protéger les identifiants et les connexions LDAP (TLS et validation du certificat selon la configuration retenue).
+- Ne pas confondre authentification au domaine et autorisation d'effectuer une action.
+- Vérifier les délégations réellement déployées ; les noms de comptes et groupes figurent dans `ACTIVE-DIRECTORY.md`.
 
-Les mécanismes de sécurité seront déployés progressivement au rythme de l'évolution de la plateforme.
+## SSH
+- Authentification par clé lorsque adaptée ; clé privée protégée, accès restreint, rotation et révocation prévues.
+- **Point de vigilance actuel :** le code `SSHManager` présenté utilise `AutoAddPolicy()` de Paramiko. Cette acceptation automatique des clés d'hôte doit être remplacée par une vérification explicite des hôtes approuvés avant une exposition élargie.
+- Prévoir délais d'attente, fermeture des connexions et traitement des erreurs sans divulguer hôtes, comptes ou chemins sensibles à l'opérateur.
 
-> LehaneOS n'a pas vocation à obtenir des privilèges élevés. Les actions sont réalisées au travers de comptes délégués disposant uniquement des autorisations strictement nécessaires.
+## PowerShell et exécution
+- Scripts minimaux, opérations ciblées, résultats JSON standardisés.
+- Les chemins de scripts dans `actions.yaml` sont actuellement des chemins **distants** ; le transfert temporaire des scripts est une évolution, pas une capacité acquise.
+- Vérifier l'intégrité et l'origine des scripts ; évaluer signature et politiques d'exécution plus restrictives.
+- Ne pas confondre succès du transport SSH et succès de la commande distante.
+- Éviter l'injection de commande lors de la construction des appels distants ; contrôler les entrées et les chemins autorisés.
 
----
+## Gestion des erreurs et journaux
+- Les erreurs BUSINESS, TECHNICAL et UNKNOWN sont normalisées via `ErrorHandler` et `ErrorResponse`.
+- Les détails de traceback sont réservés aux journaux protégés, notamment pour les erreurs inconnues.
+- Restreindre les permissions, la conservation et l'accès aux logs ; éviter les données personnelles non nécessaires.
+- Les messages destinés à l'opérateur ne doivent pas divulguer de secrets ou de paramètres d'infrastructure sensibles.
 
-## Principes fondamentaux
+## Avant FastAPI / Next.js / SIRH
+- Définir authentification, autorisations par rôle et contrôles au niveau des opérations.
+- Évaluer SSO, sessions et JWT selon l'architecture réellement retenue.
+- Sécuriser les accès à PostgreSQL, les migrations et les sauvegardes.
+- Protéger les données RH par minimisation, permissions, traçabilité et politique de conservation.
+- Prévoir audit des opérations sensibles et prévention des abus.
 
-### Moindre privilège
+## Contrôles prioritaires
+- [ ] Vérifier les délégations AD et les comptes de service effectifs.
+- [ ] Remplacer ou justifier la politique d'acceptation automatique des clés SSH.
+- [ ] Vérifier l'absence de secrets dans les logs, exemples et historique Git.
+- [ ] Vérifier le traitement des codes retour PowerShell et des réponses invalides.
+- [ ] Définir la politique de permissions et de conservation des journaux.
+- [ ] Concevoir RBAC et audit avant l'ouverture de l'API.
 
-Les comptes de service ne doivent disposer que des droits strictement nécessaires à l'exécution des tâches demandées.
-
-### Séparation des responsabilités
-
-Les rôles RH, IAM, administration système et exploitation doivent rester clairement séparés.
-
-### Source de vérité
-
-V0.1
-
-Active Directory constitue la seule source de vérité du projet.
-
-Les données utilisateurs sont lues et validées depuis Active Directory via LDAP.
-### Auditabilité
-
-Toute action critique doit être traçable et journalisée.
-
-## Sécurité V0.1
-
-Objectif : sécuriser le socle de la plateforme.
-
-Mesures prévues :
-
-- Compte de service dédié
-- Délégations Active Directory minimales
-- Aucun compte Domain Admin utilisé par l'application
-- Secrets stockés hors du code source
-
-## Gestion des secrets
-
-Les informations sensibles ne doivent jamais être enregistrées dans le dépôt Git.
-
-Exemples :
-
-- mots de passe
-- clés API
-- secrets JWT
-- chaînes de connexion
-
-Ces informations doivent être stockées dans :
-
-V0.1
-- .env
-- variables d'environnement
-
-Évolution future
-- coffre-fort de secrets
-
-## Active Directory
-
-Le compte utilisé par LehaneOS doit être un compte dédié.
-
-Exemple :
-
-svc_lehaneos_ldap
-svc-lehaneos-ps
-
-Le compte ne doit pas :
-
-- être Domain Admin
-- être administrateur local
-- disposer d'accès interactifs inutiles
-
-Les privilèges doivent être accordés par délégation sur les objets concernés.
-
-## Modèle de sécurité V0.1
-
-- Python orchestre les traitements.
-- LDAP est utilisé pour les opérations de lecture.
-- PowerShell est utilisé pour les opérations d'écriture.
-- Les comptes de service disposent uniquement des privilèges nécessaires.
-- Active Directory constitue la source de vérité.
-
-## Évolutions futures
-
-### Scripts signés
-
-- PKI interne
-- Certificats Code Signing
-- Validation de la signature des scripts
-
-### PowerShell
-
-- ExecutionPolicy AllSigned
-- Contrôle des scripts approuvés
-
-### Bastion
-
-- Point d'administration unique
-- Restriction des accès directs aux serveurs
-
-### Accès JIT
-
-- Attribution temporaire de privilèges
-- Expiration automatique des accès
-
-### PAM
-
-- Gestion des comptes privilégiés
-- Audits renforcés
-
-## Hors périmètre actuel
-
-Les éléments suivants sont identifiés mais ne font pas partie des versions initiales :
-
-- Bastion d'administration
-- PAM
-- Rotation automatique des secrets
-- PKI complète
-- Gestion des certificats
-- Gouvernance avancée des accès
+## Évolutions non implémentées
+PKI interne, signature des scripts, bastion, PAM, JIT, coffre de secrets centralisé et rotation automatisée.

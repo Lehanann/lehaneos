@@ -1,281 +1,79 @@
-# Collaborative Share
+# Collaborative Share - LehanEOS
 
-**Document** : Collaborative Share  
-**Version** : 1.0  
-**Auteur** : Yohan Grondin  
-**Dernière mise à jour** : 2026-11-21
+**Version :** 1.1  
+**Auteur :** Yohan Grondin  
+**Statut :** Domaine V1 fonctionnel, contrôles documentaires à confirmer
 
----
 ## Objectif
+Automatiser la création de partages collaboratifs sécurisés et la gestion de leurs membres, en séparant validations Python et opérations techniques PowerShell.
 
-Le domaine Collaborative Share permet la création et la gestion d'espaces collaboratifs sécurisés au sein du système d'information.
+## Capacités actuelles
+- Création des groupes de sécurité RW et RO.
+- Création du dossier et du partage via la cible serveur de fichiers.
+- Application des droits d'accès.
+- Ajout d'un membre dans un groupe RW ou RO.
+- Retrait d'un membre du groupe auquel il appartient.
+- Identification d'un responsable métier à la création.
 
-Un espace collaboratif est destiné à permettre le partage de documents entre un nombre limité d'utilisateurs ou de groupes d'utilisateurs.
-
-LehanEOS automatise :
-- la création du répertoire partagé ;
-- la création des groupes de sécurité Active Directory ;
-- l'affectation des permissions ;
-- la gestion des membres ;
-- l'identification du responsable fonctionnel du partage.
-
-Les vérifications métier sont réalisées par Python.
-
-Les opérations techniques sont exécutées par PowerShell.
-
----
-
-## Cas d'usage
-#### Exemple 1
-La direction souhaite partager des documents de chiffrage avec plusieurs responsables.
-
-Création du partage :
+## Composants
 ```text
-CHIFFRAGES
-```
-Responsable :
-```text
-Jean Dupont
-```
-Membres RW :
-```text
-Jean Dupont
-Paul Martin
-```
-Membres RO :
-```text
-Marie Durand
-```
-Résultat :
-```text
-\\vm-rsat\SHARE\CHIFFRAGES
-```
-Groupes Active Directory :
-```text
-GRP_CHIFFRAGES_RW
-GRP_CHIFFRAGES_RO
+integrations/collaborative_share/
+├── builders/collaborative_share_builder.py
+├── services/
+│   ├── collaborative_share_provisioning_service.py
+│   ├── collaborative_share_add_member_service.py
+│   └── collaborative_share_remove_member_service.py
+├── schemas/
+│   ├── collaborative_share.py
+│   └── collaborative_share_membership.py
+├── enums/access_mode.py
+└── exceptions.py
 ```
 
----
+## Création d'un partage
+Entrées : nom, responsable, membres RW et RO facultatifs.
 
-## Architecture cible
-```text
-Utilisateur
-↓
-CLI LehanEOS
-↓
-Collaborative Share Domain
-↓
-Active Directory
-↓
-Serveur de fichiers
-```
+Préconditions observées dans les services :
+- les groupes RW/RO ne doivent pas déjà exister ;
+- le responsable doit exister et posséder les attributs requis (`display_name`, `title`) ;
+- les membres renseignés doivent exister ;
+- l'OU des groupes doit être résolue ;
+- la disponibilité du chemin cible doit être garantie par une vérification **sur le serveur concerné**.
 
----
+Le modèle `CollaborativeShareProvisioning` contient notamment les noms des groupes, le chemin, l'OU cible et les membres. L'exécution distingue la création des groupes AD et la création du partage sur le serveur de fichiers.
 
-## Strucutre du partage
-Les espaces collaboratifs sont créés sous :
-```text
-\\VM-RSAT\SHARE
-```
-Exemples
-```text
-\\VM-RSAT\SHARE\CHIFFRAGES
-```
-```text
-\\SRV-RSAT\SHARE\COMEX
-```
-```text
-\\SRV-RSAT\SHARE\PROJET_ACQUISITION_2027
-```
+## Gestion des membres
+- `add-member` : vérifie l'utilisateur et les groupes, résout le mode RW/RO et construit `CollaborativeShareMembership`.
+- `remove-member` : vérifie l'utilisateur et les groupes, puis identifie le groupe d'appartenance à retirer.
+- Le traitement actuel porte sur **un utilisateur par commande** ; le traitement groupé est au backlog.
 
----
+## Nommage et permissions
 
-## Groupes Active Directory
-Les groupes sont créés sous :
-```text
-OU=Shares
-```
-Pour chaque partage :
-```text
-GRP_<NOM_DU_PARTAGE>_RW
-GRP_<NOM_DU_PARTAGE>_RO
-```
-Exemple :
-```text
-GRP_CHIFFRAGES_RW
-GRP_CHIFFRAGES_RO
-```
+Les groupes de partage suivent les conventions confirmées :
 
----
+- `GRP_SHARE_<NAME>_RW` : droits de lecture/écriture prévus.
+- `GRP_SHARE_<NAME>_RO` : droits de lecture prévus.
 
-## Permissions
-### RW
-Groupe :
-```text
-GRP_<NOM>_RW
-```
-Droits:
-```text
-Modify
-```
-### RO
-Groupe :
-```text
-GRP_<NOM>_RO
-```
-Droits:
-```text
-Read
-```
+Exemples : `GRP_SHARE_CHIFFRAGES_RW` et `GRP_SHARE_CHIFFRAGES_RO`.
 
----
+Ces groupes appartiennent à l'OU `Groups/Shared`. Vérifier que `CollaborativeShareBuilder` et les scripts PowerShell produisent et utilisent effectivement ces noms.
 
-## Responsable du partage
+Les exemples historiques de chemins `VM-RSAT` et `SRV-RSAT` doivent être harmonisés avec `targets.yaml` et la configuration réelle du partage.
 
-Chaque partage possède un responsable fonctionnel.
+## Responsable métier
+Le responsable est ajouté au groupe RW à la création. Les informations de responsable sont utilisées pour identifier le référent fonctionnel. Le propriétaire métier, le propriétaire NTFS et les membres RW/RO sont des notions distinctes.
 
-Le responsable :
+**Évolution non implémentée :** lors du départ ou de la désactivation du responsable, détecter les partages concernés, signaler le problème et organiser une réaffectation validée, potentiellement dans le workflow SIRH d'offboarding.
 
-- valide les demandes d'accès ;
-- valide les suppressions d'accès ;
-- reste propriétaire fonctionnel du partage.
+## Erreurs et sécurité
+Les services lèvent des exceptions métier typées ; l'interface les transforme via `ErrorHandler` et `ErrorResponse`. Les informations sensibles et les secrets ne doivent pas être journalisés. Les droits AD, SMB et NTFS doivent être appliqués par des identités déléguées selon le moindre privilège.
 
-Le responsable est automatiquement membre du groupe :
-```text
-RW
-```
+## Points à vérifier
+- [ ] Nom réel de l'OU `Shared` / `Shares`.
+- [ ] Noms et chemin des partages réellement générés.
+- [ ] Contrôle d'existence du dossier : un chemin Windows distant ne doit pas être vérifié avec `Path.exists()` sur l'hôte Linux.
+- [ ] Statut réel de l'approbation par le responsable : règle envisagée ou workflow effectivement appliqué.
+- [ ] Tests des erreurs et des permissions RW/RO.
 
----
-
-## Informations stockées dans Active Directory
-La description des groupes contient les informations suivantes :
-```text
-Owner: jdupont
-DisplayName: Jean Dupont
-Job: Responsable IT
-```
-Ces informations permettent :
-
-- l'identification du responsable ;
-- les audits ;
-- les évolutions futures ;
-- les validations métiers.
-
-Aucune base de données supplémentaire n'est nécessaire.
-
-Active Directory reste la source de vérité.
-
----
-
-## Cycle de vie
-### Create Share
-
-Entrées :
-```text
-Nom
-Responsable
-RW
-RO
-```
-
-Actions :
-```text
-Validation Python
-↓
-Création Groupes AD
-↓
-Création Répertoire
-↓
-Affectation ACL
-↓
-Ajout Membres
-```
-
-### Ajout d'un membre
-Conditions :
-```text
-Partage existant
-Utilisateur existant dans AD
-Validation du responsable
-```
-Actions :
-```text
-Ajout groupe RW
-ou
-Ajout groupe RO
-```
-
-### Suppression d'un membre
-Conditions :
-```text
-Partage existant
-Validation du responsable
-```
-Actions :
-```text
-Suppression du groupe concerné
-```
-
----
-
-## Règles métiers
-
-### Nom unique
-Interdit:
-```text
-CHIFFRAGE
-```
-si :
-```text
-\\SRV-RSAT\SHARE\CHIFFRAGES
-```
-existe déjà.
-
-### Responsable obligatoire
-Chaque partage doit posséder un responsable.
-
-### Responsable existant
-Le responsable doit exister dans Active Directory.
-
-### Responsable RW obligatoire
-Le responsable est automatiquement membre du groupe :
-```text
-RW
-```
-
-### Membres existants
-Tous les utilisateurs doivent exister dans l'AD
-
-### Groupes uniques
-Les groupes :
-```text
-GRP_<NOM>_RW
-GRP_<NOM>_RO
-```
-ne doivent pas déjà exister.
-
-### Répertoire unique
-Le répertoire cible ne doit pas déjà exister.
-
----
-
-## Répartition des responsabilités
-### Python
-Responsable :
-```text
-Validation métier
-Validation LDAP
-Validation nomenclature
-Validation existence répertoire
-Construction modèles
-```
-
-### Powershell
-Responsable de :
-```text
-Création groupes AD
-Création dossier
-Configuration ACL
-Gestion membres
-```
+## Références
+ADR-002, ADR-005, ADR-006, ADR-007 ; `ACTIVE-DIRECTORY.md` ; `TODO.md`.

@@ -1,226 +1,107 @@
-# Ideas
-**Document** : IDEAS
-**Version** : 1.0 
-**Auteur** : Yohan Grondin
-**Dernière mise à jour** : 2026-10-07
+# Ideas - LehanEOS
 
----
-
-Ce document centralise les idées et pistes d'évolution de LehanEOS.
-
-Aucune fonctionnalité présente dans ce document n'est considérée comme planifiée tant qu'elle n'est pas ajoutée à la roadmap officielle.
-
----
+**Document :** IDEAS  
+**Version :** 1.1  
+**Statut :** Réservoir d'idées, sans engagement de réalisation  
+**Auteur :** Yohan Grondin
 
 ## Règles
 
-Une idée peut :
+Une idée peut être évaluée, fusionnée, supprimée ou promue dans le TODO et la roadmap. Sa présence ici ne constitue **ni une décision d'architecture ni un engagement de développement**.
 
-- être supprimée
-- être fusionnée
-- être déplacée vers la roadmap
-- ne jamais être développée
+Les travaux déjà décidés sont suivis dans `TODO.md` ; l'existant dans `IAM.md` et les décisions durables dans les ADR.
 
-La présence d'une idée dans ce document ne constitue pas un engagement de développement.
+## Plateforme et Core
 
----
+- Domain Events et Event Bus interne.
+- Notifications transversales.
+- Architecture de plugins et chargement dynamique.
+- Gestion des dépendances de modules et éventuelle marketplace communautaire.
+- Mécanismes de workflows et d'orchestration interdomaines.
 
-## Core
+## RH / SIRH
 
-- Domain Events
-- Event Bus interne
-- Système de notifications
-- Audit centralisé
-- Gestion des plugins
+- Organigramme dynamique.
+- Formations, compétences, habilitations et entretiens annuels.
+- Mutations internes et historisation des changements organisationnels.
+- Dossier collaborateur et gestion documentaire.
+- Archivage automatique et génération de dossiers employés.
+- Identifiant RH pseudonymisé (UUID ou autre format à évaluer).
+- Portails collaborateur, manager et RH.
 
-### Plugins
-- Chargement dynamique des modules
-- Architecture plugin
-- Marketplace communautaire
-- Gestion des dépendances des modules
+## IAM et accès
 
----
+- Profils métiers et affectation automatique de groupes.
+- Comptes temporaires et gestion des prestataires.
+- Workflow d'approbation des accès.
+- Provisionnement dédié des comptes administratifs.
+- Accès Just-In-Time, sous réserve d'une étude de sécurité.
+- Synchronisation et réconciliation des identités entre référentiels.
 
-## RH
+## Collaborative Share
 
-- Organigramme dynamique
-- Gestion des formations
-- Suivi des habilitations
-- Gestion des compétences
-- Gestion des entretiens annuels
-- Gestion des arrivées
-- Gestion des départs
-- Gestion des mutations internes
-- Archivage automatique des dossiers
-- Génération automatique du dossier employé
-- Identifiant RH anonymisé (UUID / HEX64)
-- Historisation des changements organisationnels
+- Inventaire des partages et des responsables métier.
+- Détection des responsables désactivés ou ayant quitté l'entreprise.
+- Proposition et validation d'un nouveau responsable.
+- Analyse des droits RW/RO et des écarts de gouvernance.
+- Historisation des changements de responsabilité.
 
----
+## Assets et GLPI
 
-## IAM
+- Affectation automatique de postes et téléphones.
+- Stocks, seuils d'alerte et prévisions d'achats.
+- Cycle de vie et réservation d'équipements.
+- Synchronisation des actifs GLPI et création d'incidents.
+- Évaluation d'un référentiel léger avant l'intégration GLPI.
 
-- Profils métiers
-- Attribution automatique des licences
-- Attribution automatique des groupes
-- Comptes à durée limitée
-- Gestion des prestataires
-- Gestion du cycle de vie des identités
-- Workflow d'approbation des accès
-- Gestion des accès Just-In-Time
-- Provisionnement dédié des comptes administratifs
+## SSAP et agents
 
----
+- Catalogue applicatif validé par le SI, décliné par métier, site et service.
+- Installation, désinstallation et mises à jour à distance.
+- Validation des demandes logicielles.
+- Conformité, versions autorisées, logiciels obsolètes ou interdits.
+- Gestion des packages et installations lors de l'affectation d'un poste.
+- Agent Python léger, inventaire local et contrôles périodiques.
+- Communication MQTT et remontée d'état des agents.
 
-## Assets
+## Automatisation et infrastructure
 
-- Affectation automatique d'un poste
-- Affectation automatique d'un téléphone
-- Gestion des stocks
-- Gestion des seuils d'alerte
-- Prévision des achats
-- Gestion du cycle de vie du matériel
-- Réservation d'équipements
+- Scénarios Ansible avancés de provisioning et migration de VM.
+- Déclenchement d'actions selon des événements métier.
+- Exécution multi-canaux (Bash, Python, REST, MQTT, WebSocket) selon besoins avérés.
+- Ordonnancement et automatisation de workflows.
 
----
+## Intégrations externes
 
-## Microsoft 365
- 
-- Création de comptes
-- Attribution automatique des licences
-- Gestion des groupes
-- Gestion des boîtes partagées
-- Création des BAL
-- Attribution des rôles
-- Gestion des Teams
-- Offboarding automatisé
+- Microsoft 365 : comptes, licences, groupes, boîtes partagées, Teams et offboarding (dépend d'un tenant disponible).
+- ServiceNow : incidents et demandes.
+- ERP et CRM : synchronisation et reporting.
 
----
+## Reporting, monitoring et gouvernance
 
-## SSAP
+- Dashboards RH, IT et direction.
+- KPI d'onboarding, offboarding et qualité des données.
+- Monitoring métier, score de santé SI et corrélation d'événements.
+- Réduction du bruit des alertes et gestion des faux positifs.
+- Audit centralisé, journal des changements et traçabilité des opérations.
+- Approbations et validation des workflows.
 
-- Catalogue applicatif validé par le SI
-- Installation à distance
-- Désinstallation à distance
-- Mise à jour des applications
-- Validation des demandes logicielles
-- Conformité logicielle
-- Détection des logiciels obsolètes
-- Détection des logiciels interdits
-- Catalogue par métier
-- Catalogue par site
-- Catalogue par service
-- Installation automatique lors de l'affectation d'un poste
-- Gestion des versions validées
-- Gestion des packages
+## Sécurité avancée
 
-## Agent SSAP
+- PKI interne et signature des scripts PowerShell.
+- Bastion d'administration, PAM et JIT.
+- Coffre de secrets, rotation des certificats et certification des agents.
+- Audit de conformité.
 
-- Agent Python léger
-- Communication MQTT
-- Inventaire logiciel local
-- Remontée de conformité
-- Exécution des installations silencieuses
-- Vérification périodique des versions
-- Contrôle des logiciels non autorisés
----
+## Expérience utilisateur et long terme
 
-## Intégrations
+- Intranet et portail unifiés.
+- Centre de documentation et annonces internes.
+- Recherche transversale et annuaire d'entreprise.
+- Assistant d'administration et recherche documentaire intelligente.
+- Résumé d'alertes, génération de procédures et recommandations d'onboarding.
 
-### GLPI
+## Notes de gouvernance documentaire
 
-- Synchronisation des actifs
-- Réservation de matériel
-- Création d'incidents
-
-### ServiceNow
-
-- Création d'incidents
-- Gestion des demandes
-
-### Microsoft 365
-
-- Création de boîtes aux lettres
-- Attribution de licences
-
-### MQTT
-
-- Communication avec les agents
-- Déploiement de logiciels
-
----
-
-## Reporting
-
-- Dashboard RH
-- Dashboard IT
-- Dashboard direction
-- KPI onboarding
-
----
-
-## Sécurité
-
-- PKI interne
-- Signature des scripts PowerShell
-- Bastion d'administration
-- PAM
-- JIT
-- Certification des agents
-- Coffre de secrets
-- Rotation automatique des certificats
-- Audit de conformité
-
----
-
-## Monitoring
-
-- Monitoring orienté métier
-- Réduction du bruit des alertes
-- Classification des alertes
-- Score de santé du SI
-- Corrélation d'événements
-- Agrégation d'alertes
-- Gestion des faux positifs
-
-## Gouvernance
- 
-- Audit centralisé
-- Historisation des actions
-- Validation des workflows
-- Gestion des approbations
-- Journal des changements
-- Traçabilité complète des opérations
-
----
-
-## ERP / CRM
-
-- Synchronisation ERP
-- Synchronisation CRM
-- Reporting commercial
-- Tableau de bord des commandes
-
----
-
-## Long terme
-
-- Intranet unifié
-- Annuaire d'entreprise
-- Portail collaborateur
-- Portail manager
-- Portail RH
-- Portail IT
-- Centre de documentation
-- Gestion documentaire
-- Centre d'annonces internes
-
-## IA
-- Assistant d'administration
-- Recherche transversale
-- Résumé des alertes
-- Génération de procédures
-- Analyse des tendances
-- Recommandations d'onboarding
-- Recherche documentaire intelligente
-``
+- Les sujets FastAPI, Next.js, SIRH, SSAP et Ansible déjà retenus comme orientations sont suivis dans le TODO / la roadmap ; seules leurs extensions exploratoires restent ici.
+- Les évolutions des connecteurs LDAP sont suivies dans l'ADR-006 et le backlog technique, pas dupliquées comme idée libre.

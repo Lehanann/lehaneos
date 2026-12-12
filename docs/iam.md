@@ -1,138 +1,100 @@
-# Identity & Access Management
+# Identity & Access Management - LehanEOS
 
-**Document** : IAM  
-**Version** : 1.0  
-**Auteur** : Yohan Grondin  
-**Dernière mise à jour** : 2026-11-19
+**Document :** IAM  
+**Version :** 1.1  
+**Statut :** Documentation de la V1 fonctionnelle  
+**Auteur :** Yohan Grondin
 
----
+## 1. Objectif et périmètre
 
-## Objectif
-Le domaine IAM de LehanEOS permet la gestion
-du cycle de vie des comptes Active Directory.
+Le domaine IAM assure le cycle de vie des comptes utilisateurs, avec Active Directory comme annuaire opérationnel actuel. Les services Python valident les préconditions et construisent les modèles d'exécution ; PowerShell applique les changements via le moteur d'exécution LehanEOS.
 
-Les opérations sont validées en Python
-avant exécution PowerShell.
+Le package métier a été réorganisé sous `integrations/iam/`. Le client LDAP y demeure temporairement ; son extraction éventuelle est documentée dans l'ADR-006.
 
----
+## 2. Architecture actuelle
 
-## Architecture 
-```text 
-CLI 
-↓
-IAM Services
-↓
-LDAP Validation
-↓
-PowerShell Execution
-↓
-Active Directory
-```
+- **CLI Typer** : interface de commande et présentation des résultats.
+- **Services IAM (`lifecycle/`)** : règles métier et construction des modèles.
+- **Client LDAP** : consultation des utilisateurs, groupes et OU.
+- **Référentiels YAML** : jobs, services, organisation.
+- **ExecutionService / ExecutionRunner** : résolution des actions et cibles.
+- **SSH / PowerShell** : exécution des opérations d'écriture sur les serveurs cibles.
+- **ErrorHandler / ErrorResponse** : normalisation des erreurs ; décorateur CLI pour l'affichage et la journalisation.
 
----
+## 3. Cycle de vie utilisateur
 
-## User Lifecycle
-```text
-Create
-↓
-Enabled User
-↓
-Disable
-↓
-OU=Disabled
-↓
-Enable
-ou
-Delete
-```
+### Création
 
----
+**Entrées principales :** prénom, nom, métier.  
+**Préconditions :** unicité du compte et cohérence des référentiels (job, service/département, entreprise, OU, groupes).  
+**Résultat :** modèle de provisioning comprenant identité, groupes et informations nécessaires à la création du compte.
 
-## Create User
-Entrées:
-```text
-Prénom
-Nom
-Métier
-```
+### Désactivation
 
-Sorties:
-```text
-Compte AD
-Groupes
-Email
-```
+**Préconditions :** utilisateur existant, compte actif, compte non déjà situé dans l'OU Disabled, OU cible existante.  
+**Effet attendu :** désactivation du compte et déplacement vers l'OU Disabled.
 
----
+### Réactivation
 
-## Disable User
-Conditions:
-```text
-Utilisateur existant
-Compte actif
-```
-Actions:
-```text
-Disable-ADAccount
-Move-ADObject -> OU Disabled
-```
+**Préconditions :** utilisateur existant, compte désactivé, compte situé dans l'OU Disabled, OU cible existante.  
+**Effet attendu :** déplacement vers l'OU cible et réactivation du compte.
 
----
+### Suppression
 
-## Enable User
-Conditions:
-```text
-Utilisateur désactivé
-Compte situé dans OU Disabled
-```
-Actions:
-```text
-Move-ADObject -> OU Users
-Enable-ADAccount
-```
+**Préconditions :** utilisateur existant, compte désactivé, compte situé dans l'OU Disabled.  
+**Effet attendu :** suppression du compte.
 
----
+### Réinitialisation du mot de passe
 
-## Delete User
-Conditions :
-```text
-Compte désactivé
-Compte situé dans OU Disabled
-```
-Actions :
-```text
-Remove-ADUser
-```
+**Précondition :** utilisateur existant.  
+**Effet attendu :** génération d'un mot de passe temporaire et application par le script d'exécution. Le secret ne doit pas être exposé dans les logs.
 
----
-
-## Reset Password
-
-Conditions:
-```text
-Utilisateur existant
-```
-
-Actions:
-```text
-Generate Temporary Password
-Set-ADAccountPassword
-```
----
-
-## Règles métier
+## 4. Règles métier
 
 - Un compte actif ne peut pas être supprimé.
-- Une désactivation entraîne automatiquement
-le déplacement du compte vers OU=Disabled.
-- Un compte doit être déplacé vers OU=Disabled
-avant suppression.
-- Une réactivation n'est possible que depuis
-OU=Disabled.
+- La suppression exige à la fois la désactivation et la localisation dans l'OU Disabled.
+- La réactivation est autorisée uniquement depuis l'OU Disabled pour un compte désactivé.
+- Les contrôles métier restent dans les services Python ; les scripts PowerShell restent minimalistes.
+- Les erreurs connues sont représentées par des exceptions typées avec code stable et message explicite.
 
+## 5. Référentiels organisationnels
 
-## Version History
+Les jobs, services, départements, entreprises et OU sont utilisés pour déterminer les informations de provisioning. Une validation reste à ajouter au modèle `Job` : **exactement un** des champs `service` ou `department` doit être défini. Un job présent mais incomplet doit être distingué d'un job introuvable.
 
-|Version | Description |
-|--- | --- |
-| 1.0 | Active Directory User Lifecycle |
+## 6. Consultation de l'annuaire : prochaine capacité
+
+Le futur sous-domaine `iam/directory/` regroupera les services READ ONLY :
+
+- liste et détail des utilisateurs ;
+- liste des groupes de sécurité par OU ;
+- liste des membres d'un groupe ;
+- filtres et schémas de sortie adaptés au futur SIRH.
+
+**Statut : à développer.** Ces fonctionnalités ne sont pas décrites comme déjà opérationnelles.
+
+## 7. Frontières avec les autres domaines
+
+`collaborative_share` est un domaine distinct de l'IAM. Il consomme actuellement des opérations de consultation LDAP et orchestre la création des groupes de partage et les adhésions RW/RO. Le transfert éventuel du client LDAP dans un package partagé reste une proposition (ADR-006).
+
+Le futur SIRH pourra coordonner plusieurs services IAM et Collaborative Share lors de l'onboarding ou de l'offboarding, sans incorporer cette orchestration dans les services unitaires.
+
+## 8. Sécurité et observabilité
+
+- Ne pas journaliser mots de passe, clés privées, tokens ou payloads sensibles.
+- Conserver les secrets dans des mécanismes de configuration et de stockage adaptés, avec rotation et accès restreint.
+- Séparer les messages d'erreur destinés à l'opérateur des diagnostics techniques.
+- Journaliser les erreurs techniques et inattendues au point d'entrée ; conserver la trace des exceptions inattendues dans les journaux protégés.
+- Prévoir des autorisations et un audit adaptés avant l'exposition via API.
+
+## 9. Références et historique
+
+- ADR-001 : lecture LDAP.
+- ADR-002 : écritures PowerShell.
+- ADR-003 : source de vérité IAM actuelle.
+- ADR-006 : connecteurs partagés (proposé).
+- ADR-007 : gestion des erreurs.
+
+| Version | Évolution |
+|---|---|
+| 1.0 | Cycle de vie des utilisateurs Active Directory |
+| 1.1 | Alignement V1, séparation IAM / Collaborative Share et préparation Directory / SIRH |
