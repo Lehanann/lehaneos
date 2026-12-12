@@ -10,6 +10,7 @@ from lehaneos.cli.dependencies import build_ldap_client, build_execution_service
 from lehaneos.integrations.iam.builders.account_identity_builder import (
     AccountIdentityBuilder,
 )
+from lehaneos.integrations.iam.directory.user_directory_service import UserDirectoryService
 from lehaneos.integrations.iam.repositories.job_repository import (
     JobRepository,
 )
@@ -231,6 +232,49 @@ def reset_password(username: str = typer.Option(
     finally:
         ldap_client.disconnect()
 
+@app.command("list")
+@handle_errors
+def list_users(ou: str = typer.Option(
+    ...,"--ou" , help="Active Directory OU"
+)) -> None:
+    """
+    List Active Directory users from a specified organizational unit.
+
+    Retrieve users through the IAM directory service and display
+    their names and usernames in the console.
+
+    Args:
+        ou: Name of the organizational unit to search.
+
+    Raises:
+        ActiveDirectoryConnectionError: If the LDAP connection is unavailable.
+        ActiveDirectoryOrganizationUnitNotFoundError: If the specified
+            organizational unit does not exist.
+        ActiveDirectorySearchError: If the LDAP search operation fails.
+    """
+    ldap_client = build_ldap_client()
+
+    try:
+        directory_service = UserDirectoryService(ldap_client)
+        users = directory_service.list_users(ou)
+
+        typer.secho(f"# =====================================================", fg=typer.colors.BRIGHT_CYAN, )
+        typer.secho(f'# List users in Organizational Unit "{ou}"', fg=typer.colors.BRIGHT_CYAN, )
+        typer.secho(f"# =====================================================", fg=typer.colors.BRIGHT_CYAN, )
+        if not users:
+            typer.secho(f'   Organizational Unit <{ou}> is empty.', fg=typer.colors.BRIGHT_MAGENTA, )
+        for user in users:
+            display_name = (
+                    user.display_name
+                    or " ".join(
+                part for part in (user.first_name, user.last_name) if part
+            )
+                    or user.username
+            )
+            typer.secho(f' - {display_name} ({user.username})', fg=typer.colors.BRIGHT_WHITE, )
+        typer.secho(f"# =====================================================", fg=typer.colors.BRIGHT_CYAN, )
+    finally:
+        ldap_client.disconnect()
 
 def select_job() -> str:
     """
