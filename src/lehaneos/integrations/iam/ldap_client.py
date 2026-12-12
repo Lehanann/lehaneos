@@ -2,10 +2,12 @@ import logging
 from typing import Literal
 
 from ldap3 import ALL, Connection, Entry, Server, SUBTREE
+from ldap3.utils.conv import escape_filter_chars
+
 from lehaneos.integrations.iam.exceptions import (
     ActiveDirectoryConnectionError,
     ActiveDirectoryGroupNotFoundError,
-    ActiveDirectoryUserNotFoundError,
+    ActiveDirectoryUserNotFoundError, ActiveDirectorySearchError,
 )
 from lehaneos.integrations.iam.mappers import ADGroupMapper, ADUserMapper, ADOrganizationalUnitMapper
 from lehaneos.integrations.iam.schemas.ad_group import ADGroup
@@ -56,28 +58,34 @@ class ActiveDirectoryClient:
         scope: SearchScopeType = SUBTREE
     ) -> list[Entry]:
         """
-        Perform an LDAP search operation.
+        Search for LDAP entries matching the specified criteria.
 
         Args:
-            search_base: Distinguished name used as the search base.
-            search_filter: LDAP search filter.
-            attributes: Attributes to retrieve. Defaults to all attributes.
-            scope:
+            search_base: Distinguished name of the search base.
+            search_filter: LDAP filter used to select matching entries.
+            attributes: Attributes to retrieve. Defaults to all user attributes.
+            scope: LDAP search scope defining which entries are searched.
+
         Returns:
-            A list of LDAP entries matching the search criteria.
+            list[Entry]: Matching LDAP entries, or an empty list if no
+                entries match the search criteria.
 
         Raises:
-            ActiveDirectorySearchError:
-                If no LDAP connection is established.
+            ActiveDirectoryConnectionError: If no LDAP connection is available.
+            ActiveDirectorySearchError: If the LDAP search operation fails.
         """
         if self.connection is None:
-            logger.error("LDAP search attempted without an active connection")
             raise ActiveDirectoryConnectionError()
         if attributes is None:
             attributes = ["*"]
-        self.connection.search(
-            search_base=search_base, search_filter=search_filter, attributes=attributes, search_scope=scope
+        success = self.connection.search(
+            search_base=search_base,
+            search_filter=search_filter,
+            attributes=attributes,
+            search_scope=scope
         )
+        if not success:
+            raise ActiveDirectorySearchError()
         return self.connection.entries
 
     # =================================================================================
@@ -91,9 +99,14 @@ class ActiveDirectoryClient:
             username: User logon name (sAMAccountName).
 
         Returns:
-            The matching ADUser object if found, otherwise None.
+            ADUser | None: The matching user, or None if no user is found.
+
+        Raises:
+            ActiveDirectoryConnectionError: If no LDAP connection is available.
+            ActiveDirectorySearchError: If the LDAP search operation fails.
         """
-        entries = self.search(settings.full_root_ou, f"(sAMAccountName={username})")
+        safe_username = escape_filter_chars(username)
+        entries = self.search(settings.full_root_ou, f"(sAMAccountName={safe_username})")
         if not entries:
             return None
         return ADUserMapper.entry_to_user(entries[0])
@@ -140,10 +153,15 @@ class ActiveDirectoryClient:
             group_name: Group common name.
 
         Returns:
-            The matching ADGroup object if found otherwise None.
+            ADGroup | None: The matching group, or None if no group is found.
+
+        Raises:
+            ActiveDirectoryConnectionError: If no LDAP connection is available.
+            ActiveDirectorySearchError: If the LDAP search operation fails.
         """
+        safe_group_name = escape_filter_chars(group_name)
         entries = self.search(
-            settings.groups_dn, f"(&(objectClass=group)(cn={group_name}))"
+            settings.groups_dn, f"(&(objectClass=group)(cn={safe_group_name}))"
         )
         if not entries:
             return None
@@ -216,10 +234,16 @@ class ActiveDirectoryClient:
             ou_name: Organizational unit name.
 
         Returns:
-            The matching ADOrganizationalUnit object if found otherwise None.
+            ADOrganizationalUnit | None: The matching organizational unit,
+                or None if no matching entry is found.
+
+        Raises:
+            ActiveDirectoryConnectionError: If no LDAP connection is available.
+            ActiveDirectorySearchError: If the LDAP search operation fails.
         """
+        safe_ou_name = escape_filter_chars(ou_name)
         entries = self.search(
-            settings.full_root_ou,f"(&(objectClass=organizationalUnit)(ou={ou_name}))"
+            settings.full_root_ou,f"(&(objectClass=organizationalUnit)(ou={safe_ou_name}))"
         )
         if not entries:
             return None

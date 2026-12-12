@@ -6,10 +6,16 @@ from lehaneos.core.exceptions.base import LehaneosTechnicalError, LehaneosBusine
 class ActiveDirectoryConnectionError(LehaneosTechnicalError):
     def __init__(self,):
         super().__init__(
-            message="Unable to connect to LDAP Server lehaneos",
+            message="Unable to connect to LDAP Server lehaneos.",
             code="UNABLE_CONNECT_LDAP_SERVER"
         )
 
+class ActiveDirectorySearchError(LehaneosTechnicalError):
+    def __init__(self,):
+        super().__init__(
+            message="Unable to complete the LDAP search.",
+            code="LDAP_SEARCH_FAILED"
+        )
 # =====================================================================================
 # Exceptions based on Business Exceptions
 # =====================================================================================
