@@ -61,16 +61,30 @@ Le package métier a été réorganisé sous `integrations/iam/`. Le client LDAP
 
 Les jobs, services, départements, entreprises et OU sont utilisés pour déterminer les informations de provisioning. Une validation reste à ajouter au modèle `Job` : **exactement un** des champs `service` ou `department` doit être défini. Un job présent mais incomplet doit être distingué d'un job introuvable.
 
-## 6. Consultation de l'annuaire : prochaine capacité
+## 6. Consultation de l'annuaire
 
-Le futur sous-domaine `iam/directory/` regroupera les services READ ONLY :
+Le domaine IAM intègre une première capacité de consultation READ ONLY des comptes Active Directory.
 
-- liste et détail des utilisateurs ;
-- liste des groupes de sécurité par OU ;
-- liste des membres d'un groupe ;
-- filtres et schémas de sortie adaptés au futur SIRH.
+### Liste des utilisateurs
 
-**Statut : à développer.** Ces fonctionnalités ne sont pas décrites comme déjà opérationnelles.
+La commande CLI permet de rechercher les utilisateurs dans une unité organisationnelle spécifique.
+
+Commande :
+
+lehaneos user list --ou Users
+
+Le service UserDirectoryService utilise le client LDAP pour récupérer les comptes et retourner une liste d'objets ADUser.
+
+### Comportement
+- OU existante avec utilisateurs : retourne la liste des comptes.
+- OU existante mais vide : retourne une liste vide.
+- OU inexistante : lève ActiveDirectoryOrganizationUnitNotFoundError.
+- Échec LDAP : lève ActiveDirectorySearchError.
+
+### Évolutions prévues
+- Consultation détaillée d'un utilisateur.
+- Liste des groupes de sécurité par OU.
+- Liste des membres d'un groupe.
 
 ## 7. Frontières avec les autres domaines
 

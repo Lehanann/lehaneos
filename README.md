@@ -27,6 +27,7 @@ lehaneos user disable --username jdoe
 lehaneos user enable --username jdoe
 lehaneos user delete --username jdoe
 lehaneos user reset-password --username jdoe
+lehaneos user list --ou Users
 ```
 
 Les paramètres complets sont disponibles avec `--help` sur chaque commande.
