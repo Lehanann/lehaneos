@@ -7,7 +7,9 @@ from ldap3.utils.conv import escape_filter_chars
 from lehaneos.integrations.iam.exceptions import (
     ActiveDirectoryConnectionError,
     ActiveDirectoryGroupNotFoundError,
-    ActiveDirectoryUserNotFoundError, ActiveDirectorySearchError,
+    ActiveDirectoryUserNotFoundError,
+    ActiveDirectorySearchError,
+    ActiveDirectoryOrganizationUnitNotFoundError
 )
 from lehaneos.integrations.iam.mappers import ADGroupMapper, ADUserMapper, ADOrganizationalUnitMapper
 from lehaneos.integrations.iam.schemas.ad_group import ADGroup
@@ -78,14 +80,16 @@ class ActiveDirectoryClient:
             raise ActiveDirectoryConnectionError()
         if attributes is None:
             attributes = ["*"]
-        success = self.connection.search(
+        self.connection.search(
             search_base=search_base,
             search_filter=search_filter,
             attributes=attributes,
             search_scope=scope
         )
-        if not success:
-            raise ActiveDirectorySearchError()
+        result_code = self.connection.result["result"]
+        if result_code != 0:
+            raise ActiveDirectorySearchError(result_code)
+
         return self.connection.entries
 
     # =================================================================================
@@ -110,6 +114,41 @@ class ActiveDirectoryClient:
         if not entries:
             return None
         return ADUserMapper.entry_to_user(entries[0])
+
+    def search_users(self, search_base: str) -> list[ADUser]:
+        """
+        Retrieve Active Directory users from a specified organizational unit.
+
+        Searches the specified organizational unit and its child containers.
+
+        Args:
+            search_base: Name of the organizational unit to search,
+                such as "Users".
+
+        Returns:
+            list[ADUser]: Users found within the specified organizational
+                unit, or an empty list if no users match.
+
+        Raises:
+            ActiveDirectoryConnectionError: If no LDAP connection is available.
+            ActiveDirectoryOrganizationUnitNotFoundError: If the specified organizational unit does not exist.
+            ActiveDirectorySearchError: If the LDAP search fails for another reason.
+        """
+        users_list = []
+        try:
+            entries = self.search(f'OU={search_base},{settings.full_root_ou}', "(&(objectCategory=person)(objectClass=user))")
+            for entry in entries:
+                users_list.append(ADUserMapper.entry_to_user(entry))
+            return users_list
+        except ActiveDirectorySearchError as exc:
+            if exc.result_code == 32:
+                raise ActiveDirectoryOrganizationUnitNotFoundError(
+                    search_base
+                ) from exc
+            raise
+
+
+
 
     def user_exists(self, username: str) -> bool:
         """

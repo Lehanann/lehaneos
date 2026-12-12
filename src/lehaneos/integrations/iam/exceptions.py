@@ -11,7 +11,9 @@ class ActiveDirectoryConnectionError(LehaneosTechnicalError):
         )
 
 class ActiveDirectorySearchError(LehaneosTechnicalError):
-    def __init__(self,):
+    def __init__(self,result_code: int):
+        self.result_code = result_code
+
         super().__init__(
             message="Unable to complete the LDAP search.",
             code="LDAP_SEARCH_FAILED"
