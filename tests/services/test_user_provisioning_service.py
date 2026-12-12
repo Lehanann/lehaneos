@@ -1,13 +1,13 @@
 from pytest_mock import MockerFixture
 import pytest
-from lehaneos.integrations.active_directory.exceptions import (
+from lehaneos.integrations.iam.exceptions import (
     ActiveDirectoryUserAlreadyExistsError,
     ActiveDirectoryJobNotFoundError,
     ActiveDirectoryCompanyNotFoundError,
     ActiveDirectoryOrganizationUnitNotFoundError, ActiveDirectoryGroupNotFoundError,
 )
 
-from lehaneos.integrations.active_directory.provisioning.services.user_provisioning_service import (
+from lehaneos.integrations.iam.lifecycle.user_provisioning_service import (
     UserProvisioningService
 )
 

@@ -1,7 +1,10 @@
 import typer
 
-from lehaneos.cli.dependencies import build_ldap_client, build_execution_service, \
+from lehaneos.cli.dependencies import (
+    build_ldap_client,
+    build_execution_service,
     build_execution_runner
+)
 from lehaneos.integrations.collaborative_share.builders.collaborative_share_builder import CollaborativeShareBuilder
 from lehaneos.integrations.collaborative_share.enums.access_mode import CollaborativeShareAccessMode
 from lehaneos.integrations.collaborative_share.services.collaborative_share_add_member_service import CollaborativeShareAddMemberService

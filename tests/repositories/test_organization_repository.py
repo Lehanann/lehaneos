@@ -1,4 +1,4 @@
-from lehaneos.integrations.active_directory.provisioning.repositories.organisation_repository import OrganizationRepository
+from lehaneos.integrations.iam.repositories.organisation_repository import OrganizationRepository
 
 def test_get_company():
     orga_repo = OrganizationRepository()

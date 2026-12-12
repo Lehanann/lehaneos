@@ -7,21 +7,21 @@ from lehaneos.cli.constants import DISABLED_OU, ENABLED_OU
 from lehaneos.cli.dependencies import build_ldap_client, build_execution_service, \
     build_execution_runner
 
-from lehaneos.integrations.active_directory.provisioning.builders.account_identity_builder import (
+from lehaneos.integrations.iam.builders.account_identity_builder import (
     AccountIdentityBuilder,
 )
-from lehaneos.integrations.active_directory.provisioning.repositories.job_repository import (
+from lehaneos.integrations.iam.repositories.job_repository import (
     JobRepository,
 )
-from lehaneos.integrations.active_directory.provisioning.repositories.organisation_repository import (
+from lehaneos.integrations.iam.repositories.organisation_repository import (
     OrganizationRepository,
 )
-from lehaneos.integrations.active_directory.provisioning.repositories.service_repository import ServiceRepository
-from lehaneos.integrations.active_directory.provisioning.services.user_deletion_service import UserDeletionService
-from lehaneos.integrations.active_directory.provisioning.services.user_disable_service import UserDisableService
-from lehaneos.integrations.active_directory.provisioning.services.user_enable_service import UserEnableService
-from lehaneos.integrations.active_directory.provisioning.services.user_reset_password_service import UserResetPasswordService
-from lehaneos.integrations.active_directory.provisioning.services.user_provisioning_service import (
+from lehaneos.integrations.iam.repositories.service_repository import ServiceRepository
+from lehaneos.integrations.iam.lifecycle.user_deletion_service import UserDeletionService
+from lehaneos.integrations.iam.lifecycle.user_disable_service import UserDisableService
+from lehaneos.integrations.iam.lifecycle.user_enable_service import UserEnableService
+from lehaneos.integrations.iam.lifecycle.user_reset_password_service import UserResetPasswordService
+from lehaneos.integrations.iam.lifecycle.user_provisioning_service import (
     UserProvisioningService,
 )
 

@@ -1,9 +1,9 @@
 from pathlib import Path
 
 from lehaneos.core.persistence.yaml_repository import YamlRepository
-from lehaneos.integrations.active_directory.provisioning.schemas.company import Company
-from lehaneos.integrations.active_directory.provisioning.schemas.department import Department
-from lehaneos.integrations.active_directory.provisioning.schemas.organization import (
+from lehaneos.integrations.iam.schemas.company import Company
+from lehaneos.integrations.iam.schemas.department import Department
+from lehaneos.integrations.iam.schemas.organization import (
     OrganizationUnit,
 )
 from lehaneos.settings.settings import settings

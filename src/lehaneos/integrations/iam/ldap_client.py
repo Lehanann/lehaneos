@@ -2,15 +2,15 @@ import logging
 from typing import Literal
 
 from ldap3 import ALL, Connection, Entry, Server, SUBTREE
-from lehaneos.integrations.active_directory.exceptions import (
+from lehaneos.integrations.iam.exceptions import (
     ActiveDirectoryConnectionError,
     ActiveDirectoryGroupNotFoundError,
     ActiveDirectoryUserNotFoundError,
 )
-from lehaneos.integrations.active_directory.mappers import ADGroupMapper, ADUserMapper, ADOrganizationalUnitMapper
-from lehaneos.integrations.active_directory.schemas.ad_group import ADGroup
-from lehaneos.integrations.active_directory.schemas.ad_user import ADUser
-from lehaneos.integrations.active_directory.schemas.ad_organizational_unit import ADOrganizationalUnit
+from lehaneos.integrations.iam.mappers import ADGroupMapper, ADUserMapper, ADOrganizationalUnitMapper
+from lehaneos.integrations.iam.schemas.ad_group import ADGroup
+from lehaneos.integrations.iam.schemas.ad_user import ADUser
+from lehaneos.integrations.iam.schemas.ad_organizational_unit import ADOrganizationalUnit
 from lehaneos.settings.settings import settings
 
 logger = logging.getLogger(__name__)

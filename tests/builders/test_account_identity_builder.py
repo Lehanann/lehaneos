@@ -1,4 +1,4 @@
-from lehaneos.integrations.active_directory.provisioning.builders.account_identity_builder import (
+from lehaneos.integrations.iam.builders.account_identity_builder import (
     AccountIdentityBuilder
 )
 

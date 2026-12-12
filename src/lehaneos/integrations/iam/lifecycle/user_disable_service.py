@@ -1,13 +1,13 @@
-from lehaneos.integrations.active_directory.exceptions import (
+from lehaneos.integrations.iam.exceptions import (
     ActiveDirectoryUserNotFoundError,
     ActiveDirectoryUserAlreadyDisabledError,
     ActiveDirectoryOrganizationUnitNotFoundError,
     ActiveDirectoryUserAlreadyInDisabledOUError,
 )
-from lehaneos.integrations.active_directory.ldap_client import ActiveDirectoryClient
-from lehaneos.integrations.active_directory.provisioning.repositories.organisation_repository import \
+from lehaneos.integrations.iam.ldap_client import ActiveDirectoryClient
+from lehaneos.integrations.iam.repositories.organisation_repository import \
     OrganizationRepository
-from lehaneos.integrations.active_directory.provisioning.schemas.user_identity import UserMove
+from lehaneos.integrations.iam.schemas.user_identity import UserMove
 
 class UserDisableService:
 

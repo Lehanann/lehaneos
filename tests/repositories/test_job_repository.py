@@ -1,4 +1,4 @@
-from lehaneos.integrations.active_directory.provisioning.repositories.job_repository import JobRepository
+from lehaneos.integrations.iam.repositories.job_repository import JobRepository
 
 def test_get_job():
     job_repo = JobRepository()

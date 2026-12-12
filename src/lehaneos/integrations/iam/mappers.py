@@ -1,9 +1,9 @@
 from ldap3 import Entry
 from ldap3.utils.dn import to_dn
 
-from lehaneos.integrations.active_directory.schemas.ad_group import ADGroup
-from lehaneos.integrations.active_directory.schemas.ad_organizational_unit import ADOrganizationalUnit
-from lehaneos.integrations.active_directory.schemas.ad_user import ADUser
+from lehaneos.integrations.iam.schemas.ad_group import ADGroup
+from lehaneos.integrations.iam.schemas.ad_organizational_unit import ADOrganizationalUnit
+from lehaneos.integrations.iam.schemas.ad_user import ADUser
 
 
 class ADUserMapper:

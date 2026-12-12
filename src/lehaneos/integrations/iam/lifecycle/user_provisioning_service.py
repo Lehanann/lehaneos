@@ -1,7 +1,7 @@
 from lehaneos.settings.settings import settings
 
 from lehaneos.core.security.password_generator import PasswordGenerator
-from lehaneos.integrations.active_directory.exceptions import (
+from lehaneos.integrations.iam.exceptions import (
     ActiveDirectoryCompanyNotFoundError,
     ActiveDirectoryGroupNotFoundError,
     ActiveDirectoryJobNotFoundError,
@@ -10,18 +10,18 @@ from lehaneos.integrations.active_directory.exceptions import (
     ActiveDirectoryServiceNotFoundError,
     ActiveDirectoryDepartmentNotFoundError
 )
-from lehaneos.integrations.active_directory.ldap_client import ActiveDirectoryClient
-from lehaneos.integrations.active_directory.provisioning.builders.account_identity_builder import (
+from lehaneos.integrations.iam.ldap_client import ActiveDirectoryClient
+from lehaneos.integrations.iam.builders.account_identity_builder import (
     AccountIdentityBuilder,
 )
-from lehaneos.integrations.active_directory.provisioning.repositories.job_repository import (
+from lehaneos.integrations.iam.repositories.job_repository import (
     JobRepository,
 )
-from lehaneos.integrations.active_directory.provisioning.repositories.organisation_repository import (
+from lehaneos.integrations.iam.repositories.organisation_repository import (
     OrganizationRepository,
 )
-from lehaneos.integrations.active_directory.provisioning.repositories.service_repository import ServiceRepository
-from lehaneos.integrations.active_directory.provisioning.schemas.user_account_provisioning import (
+from lehaneos.integrations.iam.repositories.service_repository import ServiceRepository
+from lehaneos.integrations.iam.schemas.user_account_provisioning import (
     UserAccountProvisioning,
 )
 

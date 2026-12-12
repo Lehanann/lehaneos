@@ -1,6 +1,6 @@
 from lehaneos.integrations.collaborative_share.enums.access_mode import CollaborativeShareAccessMode
 
-from lehaneos.integrations.active_directory.exceptions import (
+from lehaneos.integrations.iam.exceptions import (
     ActiveDirectoryUserNotFoundError,
     ActiveDirectoryGroupNotFoundError
 )
@@ -9,7 +9,7 @@ from lehaneos.integrations.collaborative_share.exceptions import (
     CollaborativeShareAccessModeError
 )
 
-from lehaneos.integrations.active_directory.ldap_client import ActiveDirectoryClient
+from lehaneos.integrations.iam.ldap_client import ActiveDirectoryClient
 from lehaneos.integrations.collaborative_share.builders.collaborative_share_builder import CollaborativeShareBuilder
 from lehaneos.integrations.collaborative_share.schemas.collaborative_share_membership import CollaborativeShareMembership
 

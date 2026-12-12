@@ -3,7 +3,7 @@ from lehaneos.settings.settings import settings
 
 from lehaneos.core.persistence.yaml_repository import YamlRepository
 
-from lehaneos.integrations.active_directory.provisioning.schemas.job import Job
+from lehaneos.integrations.iam.schemas.job import Job
 
 class JobRepository(YamlRepository):
     """

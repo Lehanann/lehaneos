@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from lehaneos.integrations.active_directory.exceptions import (
+from lehaneos.integrations.iam.exceptions import (
     ActiveDirectoryUserNotFoundError,
     ActiveDirectoryOrganizationUnitNotFoundError,
     ActiveDirectoryUserIncompleteProfileError
@@ -10,7 +10,7 @@ from lehaneos.integrations.collaborative_share.exceptions import (
     CollaborativeShareMemberNotFoundError,
     CollaborativeShareDirectoryAlreadyExistsError,
 )
-from lehaneos.integrations.active_directory.ldap_client import ActiveDirectoryClient
+from lehaneos.integrations.iam.ldap_client import ActiveDirectoryClient
 from lehaneos.integrations.collaborative_share.builders.collaborative_share_builder import CollaborativeShareBuilder
 from lehaneos.integrations.collaborative_share.schemas.collaborative_share import CollaborativeShareProvisioning
 from lehaneos.settings.settings import settings

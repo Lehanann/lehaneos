@@ -1,11 +1,11 @@
-from lehaneos.integrations.active_directory.exceptions import (
+from lehaneos.integrations.iam.exceptions import (
     ActiveDirectoryUserNotFoundError,
     ActiveDirectoryUserNotDisabledError,
     ActiveDirectoryUserNotInDisabledOUError,
 )
 
-from lehaneos.integrations.active_directory.ldap_client import ActiveDirectoryClient
-from lehaneos.integrations.active_directory.provisioning.schemas.user_identity import UserIdentity
+from lehaneos.integrations.iam.ldap_client import ActiveDirectoryClient
+from lehaneos.integrations.iam.schemas.user_identity import UserIdentity
 
 
 class UserDeletionService:

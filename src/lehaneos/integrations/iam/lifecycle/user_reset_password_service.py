@@ -1,10 +1,10 @@
 from lehaneos.core.security.password_generator import PasswordGenerator
 
-from lehaneos.integrations.active_directory.exceptions import (
+from lehaneos.integrations.iam.exceptions import (
     ActiveDirectoryUserNotFoundError
 )
-from lehaneos.integrations.active_directory.ldap_client import ActiveDirectoryClient
-from lehaneos.integrations.active_directory.provisioning.schemas.user_identity import UserResetPassword
+from lehaneos.integrations.iam.ldap_client import ActiveDirectoryClient
+from lehaneos.integrations.iam.schemas.user_identity import UserResetPassword
 
 class UserResetPasswordService:
 
