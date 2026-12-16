@@ -22,6 +22,7 @@ class ADUser(BaseModel):
     account_expires: datetime | None = Field(
         None, description="Account expiration date"
     )
+    office: str | None = Field(None, description="User office address")
     user_principal_name: str = Field(..., description="User principal name")
     user_account_control: int = Field(..., description="User account control")
     proxy_addresses: list[str] = Field(

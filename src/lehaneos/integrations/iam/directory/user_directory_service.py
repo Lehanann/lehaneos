@@ -1,4 +1,4 @@
-
+from lehaneos.integrations.iam.exceptions import ActiveDirectoryUserNotFoundError
 from lehaneos.integrations.iam.ldap_client import ActiveDirectoryClient
 from lehaneos.integrations.iam.schemas.ad_user import ADUser
 
@@ -34,3 +34,23 @@ class UserDirectoryService:
         """
         users = self.active_directory_client.search_users(search_base)
         return users
+
+    def get_user(self, username: str) -> ADUser:
+        """Retrieve an Active Directory user by username.
+
+        Args:
+            username: Active Directory logon name (sAMAccountName).
+
+        Returns:
+            ADUser: The matching Active Directory user.
+
+        Raises:
+            ActiveDirectoryUserNotFoundError: If the user does not exist.
+            ActiveDirectoryConnectionError: If the LDAP connection is unavailable.
+            ActiveDirectorySearchError: If the LDAP search operation fails.
+        """
+
+        user = self.active_directory_client.search_user(username)
+        if user is None:
+            raise ActiveDirectoryUserNotFoundError(username)
+        return user

@@ -276,6 +276,56 @@ def list_users(ou: str = typer.Option(
     finally:
         ldap_client.disconnect()
 
+@app.command("show")
+@handle_errors
+def show_user(
+        username: str = typer.Option(
+            ...,
+            "--username",
+            help="User username"
+        )
+) -> None:
+    """
+    Display detailed information about an Active Directory user.
+
+    Retrieve a user through the IAM directory service and display
+    account information, organizational details, and group memberships.
+
+    Args:
+        username: Active Directory logon name (sAMAccountName).
+
+    Raises:
+        ActiveDirectoryUserNotFoundError: If the specified user does not exist.
+        ActiveDirectoryConnectionError: If the LDAP connection is unavailable.
+        ActiveDirectorySearchError: If the LDAP search operation fails.
+    """
+    ldap_client = build_ldap_client()
+    try:
+        directory_service = UserDirectoryService(ldap_client)
+        user = directory_service.get_user(username)
+        typer.secho(f"# -----------------------------------------------------", fg=typer.colors.BLUE, )
+        typer.secho(f'#             Detail user "{username}"', fg=typer.colors.BLUE, )
+        typer.secho(f"# -----------------------------------------------------", fg=typer.colors.BLUE, )
+        typer.secho(f'# - Identity: {user.display_name} ({user.username})', fg=typer.colors.BRIGHT_WHITE, )
+        typer.secho(f'# - Email: {user.email}', fg=typer.colors.BRIGHT_WHITE, )
+        typer.secho(f'# - Title: {user.title}', fg=typer.colors.BRIGHT_WHITE, )
+        typer.secho(f'# - Company: {user.company}', fg=typer.colors.BRIGHT_WHITE, )
+        typer.secho('# - Security Groups list: ', fg=typer.colors.BRIGHT_WHITE, )
+        for group in user.groups:
+            typer.secho(f'#     - {group}', fg=typer.colors.BRIGHT_WHITE, )
+        typer.secho(f'# - DN: {user.distinguished_name}', fg=typer.colors.BRIGHT_WHITE, )
+        typer.secho(f'# - Department: {user.department}', fg=typer.colors.BRIGHT_WHITE, )
+        typer.secho(f'# - Office: {user.office}', fg=typer.colors.BRIGHT_WHITE, )
+        typer.secho(f'# - Is disabled: {user.is_disabled}', fg=typer.colors.BRIGHT_WHITE, )
+        if user.account_expires is None:
+            typer.secho(f'# - Account Expiration: Never', fg=typer.colors.BRIGHT_WHITE, )
+        else:
+            typer.secho(f'# - Account Expiration: {user.account_expires}', fg=typer.colors.BRIGHT_WHITE, )
+        typer.secho(f"# -----------------------------------------------------", fg=typer.colors.BLUE, )
+
+    finally:
+        ldap_client.disconnect()
+
 def select_job() -> str:
     """
     Display the available jobs and return the selected job.
