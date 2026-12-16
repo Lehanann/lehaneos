@@ -70,10 +70,32 @@ Le domaine IAM intègre une première capacité de consultation READ ONLY des co
 La commande CLI permet de rechercher les utilisateurs dans une unité organisationnelle spécifique.
 
 Commande :
-
+```bash
 lehaneos user list --ou Users
+```
+
 
 Le service UserDirectoryService utilise le client LDAP pour récupérer les comptes et retourner une liste d'objets ADUser.
+
+### Consultation détaillée d'un utilisateur
+
+La commande CLI permet de consulter les informations d'un compte Active Directory.
+
+Commande :
+```bash
+lehaneos user show --username jdupont
+```
+
+
+Le service UserDirectoryService.get_user() retourne un objet ADUser contenant notamment :
+
+- l'identité ;
+- les informations organisationnelles ;
+- les groupes de sécurité ;
+- l'état du compte ;
+- la date d'expiration éventuelle.
+
+Un utilisateur inexistant déclenche ActiveDirectoryUserNotFoundError.
 
 ### Comportement
 - OU existante avec utilisateurs : retourne la liste des comptes.
