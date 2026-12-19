@@ -123,8 +123,25 @@ pour récupérer les groupes et leurs membres.
 
 La consultation est strictement READ ONLY.
 
-### Évolutions prévues
-- Liste des membres d'un groupe.
+### Consultation des membres d'un groupe
+
+Le domaine IAM permet de consulter les membres d'un groupe
+Active Directory.
+
+Commande :
+```bash
+lehaneos group members --group-name GRP_DEPT_COMMERCIAL
+```
+Le service `GroupDirectoryService.get_group_members()`
+réutilise le client LDAP pour récupérer les membres du groupe.
+
+#### Comportement
+
+- Groupe existant avec membres : retourne la liste des membres.
+- Groupe existant sans membres : retourne une liste vide.
+- Groupe inexistant : lève `ActiveDirectoryGroupNotFoundError`.
+
+La consultation est strictement READ ONLY.
 
 ## 7. Frontières avec les autres domaines
 

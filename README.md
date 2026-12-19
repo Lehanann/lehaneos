@@ -33,6 +33,7 @@ lehaneos group list --ou Departments
 lehaneos group list --ou Services
 lehaneos group list --ou Security
 lehaneos group list --ou Shared
+lehaneos group members --group-name GRP_DEPT_COMMERCIAL
 ```
 
 Les paramètres complets sont disponibles avec `--help` sur chaque commande.
