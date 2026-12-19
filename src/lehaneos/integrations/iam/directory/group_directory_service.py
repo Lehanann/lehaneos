@@ -34,3 +34,21 @@ class GroupDirectoryService:
         """
         groups = self.active_directory_client.search_groups(search_base)
         return groups
+
+    def get_group_members(self, group_name: str)->list[str]:
+        """Retrieve the members of an Active Directory group.
+
+        Args:
+            group_name: Name of the Active Directory group.
+
+        Returns:
+            list[str]: Names of the group members, or an empty list
+                if the group has no members.
+
+        Raises:
+            ActiveDirectoryGroupNotFoundError: If the specified group does not exist.
+            ActiveDirectoryConnectionError: If the LDAP connection is unavailable.
+            ActiveDirectorySearchError: If the LDAP search operation fails.
+        """
+        members = self.active_directory_client.get_group_members(group_name)
+        return members

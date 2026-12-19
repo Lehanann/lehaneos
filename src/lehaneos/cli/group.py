@@ -48,3 +48,39 @@ def list_groups(ou: str = typer.Option(
         typer.secho(f"# ==========================================================", fg=typer.colors.BRIGHT_CYAN, )
     finally:
         ldap_client.disconnect()
+
+
+@app.command("members")
+@handle_errors
+def list_members(group_name: str = typer.Option(
+    ...,"--group-name" , help="Active Directory security group name."
+)) -> None:
+    """Display the members of an Active Directory group.
+
+    Retrieve group members through the IAM directory service
+    and display their names in the console.
+
+    Args:
+        group_name: Name of the Active Directory group to inspect.
+
+    Raises:
+        ActiveDirectoryGroupNotFoundError: If the specified group does not exist.
+        ActiveDirectoryConnectionError: If the LDAP connection is unavailable.
+        ActiveDirectorySearchError: If the LDAP search operation fails.
+    """
+    ldap_client = build_ldap_client()
+    try:
+        directory_service = GroupDirectoryService(ldap_client)
+        members = directory_service.get_group_members(group_name)
+        typer.secho(f"# ==========================================================", fg=typer.colors.BRIGHT_CYAN, )
+        typer.secho(f'# List of members in the security group: "{group_name}"', fg=typer.colors.BRIGHT_CYAN, )
+        typer.secho(f"# ==========================================================\n", fg=typer.colors.BRIGHT_CYAN, )
+        if not members:
+            typer.secho(f' ✗ No members assigned to security group. "{group_name}".', fg=typer.colors.BRIGHT_RED, )
+        else:
+            typer.secho(f"  Members of security group {group_name}:", fg=typer.colors.BRIGHT_WHITE, )
+            for member in members:
+                typer.echo(f"  - {member}")
+        typer.secho(f"# ==========================================================", fg=typer.colors.BRIGHT_CYAN, )
+    finally:
+        ldap_client.disconnect()
