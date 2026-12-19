@@ -317,6 +317,9 @@ def show_user(
         typer.secho(f'# - Department: {user.department}', fg=typer.colors.BRIGHT_WHITE, )
         typer.secho(f'# - Office: {user.office}', fg=typer.colors.BRIGHT_WHITE, )
         typer.secho(f'# - Is disabled: {user.is_disabled}', fg=typer.colors.BRIGHT_WHITE, )
+        typer.secho(f'# - User Account control: {user.user_account_control}', fg=typer.colors.BRIGHT_WHITE, )
+        typer.secho(f'# - UPN: {user.user_principal_name}', fg=typer.colors.BRIGHT_WHITE, )
+        typer.secho(f'# - POUDN: {user.parent_ou_dn}', fg=typer.colors.BRIGHT_WHITE, )
         if user.account_expires is None:
             typer.secho(f'# - Account Expiration: Never', fg=typer.colors.BRIGHT_WHITE, )
         else:
