@@ -29,6 +29,10 @@ lehaneos user delete --username jdoe
 lehaneos user reset-password --username jdoe
 lehaneos user list --ou Users
 lehaneos user show --username jdoe
+lehaneos group list --ou Departments
+lehaneos group list --ou Services
+lehaneos group list --ou Security
+lehaneos group list --ou Shared
 ```
 
 Les paramètres complets sont disponibles avec `--help` sur chaque commande.

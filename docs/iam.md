@@ -74,7 +74,6 @@ Commande :
 lehaneos user list --ou Users
 ```
 
-
 Le service UserDirectoryService utilise le client LDAP pour récupérer les comptes et retourner une liste d'objets ADUser.
 
 ### Consultation détaillée d'un utilisateur
@@ -85,7 +84,6 @@ Commande :
 ```bash
 lehaneos user show --username jdupont
 ```
-
 
 Le service UserDirectoryService.get_user() retourne un objet ADUser contenant notamment :
 
@@ -103,9 +101,29 @@ Un utilisateur inexistant déclenche ActiveDirectoryUserNotFoundError.
 - OU inexistante : lève ActiveDirectoryOrganizationUnitNotFoundError.
 - Échec LDAP : lève ActiveDirectorySearchError.
 
+### Liste des groupes de sécurité
+
+Le domaine IAM permet de consulter les groupes de sécurité
+Active Directory présents dans une unité organisationnelle.
+
+Commande :
+```bash
+lehaneos group list --ou Shared
+```
+
+Le service `GroupDirectoryService` utilise le client LDAP
+pour récupérer les groupes et leurs membres.
+
+#### Comportement
+
+- OU contenant des groupes de sécurité : retourne la liste des groupes.
+- OU sans groupe de sécurité : retourne une liste vide.
+- OU inexistante : lève `ActiveDirectoryOrganizationUnitNotFoundError`.
+- Échec LDAP : lève `ActiveDirectorySearchError`.
+
+La consultation est strictement READ ONLY.
+
 ### Évolutions prévues
-- Consultation détaillée d'un utilisateur.
-- Liste des groupes de sécurité par OU.
 - Liste des membres d'un groupe.
 
 ## 7. Frontières avec les autres domaines
