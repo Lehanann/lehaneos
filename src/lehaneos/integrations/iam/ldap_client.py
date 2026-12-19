@@ -23,6 +23,9 @@ SearchScopeType = Literal["SUBTREE", "BASE", "LEVEL"]
 
 class ActiveDirectoryClient:
 
+    LDAP_MATCHING_RULE_BIT_AND = "1.2.840.113556.1.4.803"
+    AD_SECURITY_GROUP_FLAG = -2147483648
+
     def __init__(self) -> None:
         self.connection: Connection | None = None
         self.server: Server = Server(settings.ad_server, get_info=ALL)
@@ -147,9 +150,6 @@ class ActiveDirectoryClient:
                 ) from exc
             raise
 
-
-
-
     def user_exists(self, username: str) -> bool:
         """
         Check whether a user exists.
@@ -205,6 +205,46 @@ class ActiveDirectoryClient:
         if not entries:
             return None
         return ADGroupMapper.entry_to_group(entries[0])
+
+    def search_groups(self, search_base: str) -> list[ADGroup]:
+        """Retrieve security groups from a specified organizational unit.
+
+        Search the specified organizational unit and its child containers
+        for Active Directory security groups.
+
+        Args:
+            search_base: Name of the organizational unit to search,
+                such as "Services".
+
+        Returns:
+            list[ADGroup]: Security groups found in the organizational unit,
+                or an empty list if no groups match.
+
+        Raises:
+            ActiveDirectoryConnectionError: If no LDAP connection is available.
+            ActiveDirectoryOrganizationUnitNotFoundError: If the specified
+                organizational unit does not exist.
+            ActiveDirectorySearchError: If the LDAP search operation fails
+                for another reason.
+        """
+        groups_list = []
+        try:
+            # Match Active Directory security groups using the security-enabled
+            # flag in the groupType attribute and the LDAP bitwise AND rule.
+            # Reference: Microsoft Learn - Searching for Groups by Scope or Type.
+            entries = self.search(
+                f"OU={search_base},{settings.groups_dn}",
+                f"(&(objectCategory=group)(groupType:{self.LDAP_MATCHING_RULE_BIT_AND}:={self.AD_SECURITY_GROUP_FLAG}))")
+            for entry in entries:
+                groups_list.append(ADGroupMapper.entry_to_group(entry))
+            return groups_list
+        except ActiveDirectorySearchError as exc:
+            if exc.result_code == 32:
+                raise ActiveDirectoryOrganizationUnitNotFoundError(
+                    search_base
+                ) from exc
+            raise
+
 
     def group_exists(self, group_name: str) -> bool:
         """

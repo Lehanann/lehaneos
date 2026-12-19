@@ -1,21 +1,20 @@
 from lehaneos.core.logging_config import configure_logging
-from lehaneos.integrations.collaborative_share.services.collaborative_share_provisioning_service import CollaborativeShareProvisioningService
-from lehaneos.integrations.active_directory.ldap_client import ActiveDirectoryClient
-from lehaneos.integrations.collaborative_share.builders.collaborative_share_builder import CollaborativeShareBuilder
-
+from lehaneos.integrations.iam.ldap_client import ActiveDirectoryClient
+from lehaneos.integrations.iam.directory.group_directory_service import GroupDirectoryService
 configure_logging()
 
-members_rw = ["rrobelin"]
-members_ro = ["ecolomb"]
 ldap_client = ActiveDirectoryClient()
 ldap_client.connect()
-share=ldap_client.search_organizational_unit("Shared")
-print(share.distinguished_name)
-collaborative_share = CollaborativeShareProvisioningService(ldap_client, CollaborativeShareBuilder())
+group_directory_service = GroupDirectoryService(ldap_client)
 
-share_provisioning=collaborative_share.provision("  Appel d'offre  ","bcollard",members_rw, members_ro)
-print(share_provisioning)
-print(share_provisioning.directory_path)
+groups = group_directory_service.list_groups("Grouptest")
+
+print(groups)
+for group in groups:
+    print(group.name)
+    print(group.distinguished_name)
+    print(group.members)
+    print(group.members_dn, "\n")
 
 if __name__ == "__main__":
     pass
