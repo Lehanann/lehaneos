@@ -38,6 +38,7 @@ def list_groups(ou: str = typer.Option(
             typer.secho(f'# No security groups found in organizational unit "{ou}".', fg=typer.colors.BRIGHT_RED, )
         for group in groups:
             typer.secho(f"  <{group.name}>", fg=typer.colors.BRIGHT_WHITE, )
+            typer.secho(f"  <{group.distinguished_name}>", fg=typer.colors.BRIGHT_WHITE, )
             typer.secho("  Members:", fg=typer.colors.BRIGHT_WHITE, )
             if not group.members:
                 typer.secho("  ✗ \033[3mNo members assigned.\033[23m", fg=typer.colors.BRIGHT_RED)

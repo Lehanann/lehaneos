@@ -1,8 +1,10 @@
 import pytest
 from pytest_mock import MockerFixture
 from lehaneos.integrations.iam.directory.user_directory_service import UserDirectoryService
-from lehaneos.integrations.iam.exceptions import ActiveDirectorySearchError, \
-    ActiveDirectoryOrganizationUnitNotFoundError, ActiveDirectoryUserNotFoundError
+from lehaneos.integrations.iam.exceptions import (
+    ActiveDirectoryOrganizationUnitNotFoundError, 
+    ActiveDirectoryUserNotFoundError
+)
 from lehaneos.integrations.iam.schemas.ad_user import ADUser
 
 
