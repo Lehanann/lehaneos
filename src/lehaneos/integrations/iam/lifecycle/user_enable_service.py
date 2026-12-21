@@ -9,20 +9,55 @@ from lehaneos.integrations.iam.ldap_client import ActiveDirectoryClient
 from lehaneos.integrations.iam.schemas.user_identity import UserMove
 
 class UserEnableService:
+    """Prepare Active Directory user account reactivation data.
 
+    Validate that the target account exists, is disabled, and belongs
+    to the designated Disabled organizational unit.
+
+    Resolve the destination organizational unit and construct the
+    user relocation payload without modifying Active Directory.
+    """
     def __init__(self, active_directory_client: ActiveDirectoryClient):
+        """Initialize the user enable service.
+
+        Args:
+            active_directory_client: LDAP client used to retrieve user
+                information and resolve organizational units.
+        """
         self.active_directory_client = active_directory_client
 
 
     def enable(self, username: str, organization_unit_name: str) -> UserMove:
-        """
-        Build user enable payload.
+        """Build reactivation data for a disabled Active Directory user.
+
+        Validate that the specified account exists, is disabled, and
+        is located in the Disabled organizational unit.
+
+        Resolve the destination organizational unit and prepare the
+        data required to move and reactivate the account.
 
         Args:
-            username: Active Directory username.
-            organization_unit_name: Organization unit name.
+            username: Active Directory logon name (sAMAccountName)
+                of the account to reactivate.
+            organization_unit_name: Name of the destination
+                organizational unit.
+
         Returns:
-            UserMove payload.
+            UserMove: Validated user identity and destination
+                organizational unit information required for reactivation.
+
+        Raises:
+            ActiveDirectoryUserNotFoundError: If the specified user
+                does not exist in Active Directory.
+            ActiveDirectoryUserNotDisabledError: If the account
+                is not disabled.
+            ActiveDirectoryUserNotInDisabledOUError: If the account
+                is not located in the Disabled organizational unit.
+            ActiveDirectoryOrganizationUnitNotFoundError: If the
+                destination organizational unit does not exist.
+            ActiveDirectoryConnectionError: If the LDAP connection
+                is unavailable.
+            ActiveDirectorySearchError: If an LDAP search fails.
         """
         # ======================================================
         # User Identity
