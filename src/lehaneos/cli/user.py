@@ -10,6 +10,7 @@ from lehaneos.cli.dependencies import build_ldap_client, build_execution_service
 from lehaneos.integrations.iam.builders.account_identity_builder import (
     AccountIdentityBuilder,
 )
+from lehaneos.integrations.iam.directory.user_directory_service import UserDirectoryService
 from lehaneos.integrations.iam.repositories.job_repository import (
     JobRepository,
 )
@@ -231,6 +232,102 @@ def reset_password(username: str = typer.Option(
     finally:
         ldap_client.disconnect()
 
+@app.command("list")
+@handle_errors
+def list_users(ou: str = typer.Option(
+    ...,"--ou" , help="Active Directory OU"
+)) -> None:
+    """
+    List Active Directory users from a specified organizational unit.
+
+    Retrieve users through the IAM directory service and display
+    their names and usernames in the console.
+
+    Args:
+        ou: Name of the organizational unit to search.
+
+    Raises:
+        ActiveDirectoryConnectionError: If the LDAP connection is unavailable.
+        ActiveDirectoryOrganizationUnitNotFoundError: If the specified
+            organizational unit does not exist.
+        ActiveDirectorySearchError: If the LDAP search operation fails.
+    """
+    ldap_client = build_ldap_client()
+
+    try:
+        directory_service = UserDirectoryService(ldap_client)
+        users = directory_service.list_users(ou)
+
+        typer.secho(f"# =====================================================", fg=typer.colors.BRIGHT_CYAN, )
+        typer.secho(f'# List users in Organizational Unit "{ou}"', fg=typer.colors.BRIGHT_CYAN, )
+        typer.secho(f"# =====================================================", fg=typer.colors.BRIGHT_CYAN, )
+        if not users:
+            typer.secho(f'   Organizational Unit <{ou}> is empty.', fg=typer.colors.BRIGHT_MAGENTA, )
+        for user in users:
+            display_name = (
+                    user.display_name
+                    or " ".join(
+                part for part in (user.first_name, user.last_name) if part
+            )
+                    or user.username
+            )
+            typer.secho(f' - {display_name} ({user.username})', fg=typer.colors.BRIGHT_WHITE, )
+        typer.secho(f"# =====================================================", fg=typer.colors.BRIGHT_CYAN, )
+    finally:
+        ldap_client.disconnect()
+
+@app.command("show")
+@handle_errors
+def show_user(
+        username: str = typer.Option(
+            ...,
+            "--username",
+            help="User username"
+        )
+) -> None:
+    """
+    Display detailed information about an Active Directory user.
+
+    Retrieve a user through the IAM directory service and display
+    account information, organizational details, and group memberships.
+
+    Args:
+        username: Active Directory logon name (sAMAccountName).
+
+    Raises:
+        ActiveDirectoryUserNotFoundError: If the specified user does not exist.
+        ActiveDirectoryConnectionError: If the LDAP connection is unavailable.
+        ActiveDirectorySearchError: If the LDAP search operation fails.
+    """
+    ldap_client = build_ldap_client()
+    try:
+        directory_service = UserDirectoryService(ldap_client)
+        user = directory_service.get_user(username)
+        typer.secho(f"# -----------------------------------------------------", fg=typer.colors.BLUE, )
+        typer.secho(f'#             Detail user "{username}"', fg=typer.colors.BLUE, )
+        typer.secho(f"# -----------------------------------------------------", fg=typer.colors.BLUE, )
+        typer.secho(f'# - Identity: {user.display_name} ({user.username})', fg=typer.colors.BRIGHT_WHITE, )
+        typer.secho(f'# - Email: {user.email}', fg=typer.colors.BRIGHT_WHITE, )
+        typer.secho(f'# - Title: {user.title}', fg=typer.colors.BRIGHT_WHITE, )
+        typer.secho(f'# - Company: {user.company}', fg=typer.colors.BRIGHT_WHITE, )
+        typer.secho('# - Security Groups list: ', fg=typer.colors.BRIGHT_WHITE, )
+        for group in user.groups:
+            typer.secho(f'#     - {group}', fg=typer.colors.BRIGHT_WHITE, )
+        typer.secho(f'# - DN: {user.distinguished_name}', fg=typer.colors.BRIGHT_WHITE, )
+        typer.secho(f'# - Department: {user.department}', fg=typer.colors.BRIGHT_WHITE, )
+        typer.secho(f'# - Office: {user.office}', fg=typer.colors.BRIGHT_WHITE, )
+        typer.secho(f'# - Is disabled: {user.is_disabled}', fg=typer.colors.BRIGHT_WHITE, )
+        typer.secho(f'# - User Account control: {user.user_account_control}', fg=typer.colors.BRIGHT_WHITE, )
+        typer.secho(f'# - UPN: {user.user_principal_name}', fg=typer.colors.BRIGHT_WHITE, )
+        typer.secho(f'# - POUDN: {user.parent_ou_dn}', fg=typer.colors.BRIGHT_WHITE, )
+        if user.account_expires is None:
+            typer.secho(f'# - Account Expiration: Never', fg=typer.colors.BRIGHT_WHITE, )
+        else:
+            typer.secho(f'# - Account Expiration: {user.account_expires}', fg=typer.colors.BRIGHT_WHITE, )
+        typer.secho(f"# -----------------------------------------------------", fg=typer.colors.BLUE, )
+
+    finally:
+        ldap_client.disconnect()
 
 def select_job() -> str:
     """

@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 from ldap3 import Entry
 from ldap3.utils.dn import to_dn
 
@@ -19,6 +21,13 @@ class ADUserMapper:
             A populated ADUser instance.
         """
         data = entry.entry_attributes_as_dict
+        account_expires = data.get("accountExpires", [None])[0]
+        if account_expires in (
+                datetime.min.replace(year=1601, tzinfo=timezone.utc),
+                datetime.max.replace(tzinfo=timezone.utc)
+        ):
+            account_expires = None
+
         return ADUser(
             username=data["sAMAccountName"][0],
             email=data.get("mail", [None])[0],
@@ -31,7 +40,7 @@ class ADUserMapper:
             parent_ou_dn=",".join(to_dn(data["distinguishedName"][0])[1:]),
             is_disabled = bool(data["userAccountControl"][0] & 2),
             department=data.get("department", [None])[0],
-            account_expires=data.get("accountExpires", [None])[0],
+            account_expires=account_expires,
             user_principal_name=data["userPrincipalName"][0],
             user_account_control=data["userAccountControl"][0],
             proxy_addresses=data.get("proxyAddresses", []),
@@ -45,6 +54,7 @@ class ADUserMapper:
             street_address=data.get("streetAddress", [None])[0],
             city=data.get("l", [None])[0],
             country=data.get("c", [None])[0],
+            office=data.get("physicalDeliveryOfficeName", [None])[0],
         )
 
 class ADGroupMapper:
@@ -91,3 +101,4 @@ class ADOrganizationalUnitMapper:
             created_at=data.get("whenCreated", [None])[0],
             updated_at=data.get("whenChanged", [None])[0],
         )
+

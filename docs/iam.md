@@ -61,16 +61,87 @@ Le package métier a été réorganisé sous `integrations/iam/`. Le client LDAP
 
 Les jobs, services, départements, entreprises et OU sont utilisés pour déterminer les informations de provisioning. Une validation reste à ajouter au modèle `Job` : **exactement un** des champs `service` ou `department` doit être défini. Un job présent mais incomplet doit être distingué d'un job introuvable.
 
-## 6. Consultation de l'annuaire : prochaine capacité
+## 6. Consultation de l'annuaire
 
-Le futur sous-domaine `iam/directory/` regroupera les services READ ONLY :
+Le domaine IAM intègre une première capacité de consultation READ ONLY des comptes Active Directory.
 
-- liste et détail des utilisateurs ;
-- liste des groupes de sécurité par OU ;
-- liste des membres d'un groupe ;
-- filtres et schémas de sortie adaptés au futur SIRH.
+### Liste des utilisateurs
 
-**Statut : à développer.** Ces fonctionnalités ne sont pas décrites comme déjà opérationnelles.
+La commande CLI permet de rechercher les utilisateurs dans une unité organisationnelle spécifique.
+
+Commande :
+```bash
+lehaneos user list --ou Users
+```
+
+Le service UserDirectoryService utilise le client LDAP pour récupérer les comptes et retourner une liste d'objets ADUser.
+
+### Consultation détaillée d'un utilisateur
+
+La commande CLI permet de consulter les informations d'un compte Active Directory.
+
+Commande :
+```bash
+lehaneos user show --username jdupont
+```
+
+Le service UserDirectoryService.get_user() retourne un objet ADUser contenant notamment :
+
+- l'identité ;
+- les informations organisationnelles ;
+- les groupes de sécurité ;
+- l'état du compte ;
+- la date d'expiration éventuelle.
+
+Un utilisateur inexistant déclenche ActiveDirectoryUserNotFoundError.
+
+### Comportement
+- OU existante avec utilisateurs : retourne la liste des comptes.
+- OU existante mais vide : retourne une liste vide.
+- OU inexistante : lève ActiveDirectoryOrganizationUnitNotFoundError.
+- Échec LDAP : lève ActiveDirectorySearchError.
+
+### Liste des groupes de sécurité
+
+Le domaine IAM permet de consulter les groupes de sécurité
+Active Directory présents dans une unité organisationnelle.
+
+Commande :
+```bash
+lehaneos group list --ou Shared
+```
+
+Le service `GroupDirectoryService` utilise le client LDAP
+pour récupérer les groupes et leurs membres.
+
+#### Comportement
+
+- OU contenant des groupes de sécurité : retourne la liste des groupes.
+- OU sans groupe de sécurité : retourne une liste vide.
+- OU inexistante : lève `ActiveDirectoryOrganizationUnitNotFoundError`.
+- Échec LDAP : lève `ActiveDirectorySearchError`.
+
+La consultation est strictement READ ONLY.
+
+### Consultation des membres d'un groupe
+
+Le domaine IAM permet de consulter les membres d'un groupe
+Active Directory.
+
+Commande :
+```bash
+lehaneos group members --group-name GRP_DEPT_COMMERCIAL
+```
+Le service `GroupDirectoryService.get_group_members()`
+réutilise le client LDAP pour récupérer les membres du groupe.
+
+#### Comportement
+
+- Groupe existant avec membres : retourne la liste des membres.
+- Groupe existant sans membres : retourne une liste vide.
+- Groupe inexistant : lève `ActiveDirectoryGroupNotFoundError`.
+
+La consultation est strictement READ ONLY.
 
 ## 7. Frontières avec les autres domaines
 
