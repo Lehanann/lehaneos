@@ -4,16 +4,21 @@ from lehaneos.core.exceptions.base import LehaneosTechnicalError, LehaneosBusine
 # Exceptions based on Technical Exceptions
 # =====================================================================================
 class ActiveDirectoryConnectionError(LehaneosTechnicalError):
-    def __init__(self,):
+    def __init__(self,) -> None:
+        """Raised when a connection to the Active Directory LDAP server fails."""
         super().__init__(
             message="Unable to connect to LDAP Server lehaneos.",
             code="UNABLE_CONNECT_LDAP_SERVER"
         )
 
 class ActiveDirectorySearchError(LehaneosTechnicalError):
-    def __init__(self,result_code: int):
-        self.result_code = result_code
+    """Raised when an LDAP search operation fails.
 
+    Attributes:
+        result_code: LDAP result code identifying the search failure.
+    """
+    def __init__(self,result_code: int) -> None:
+        self.result_code = result_code
         super().__init__(
             message="Unable to complete the LDAP search.",
             code="LDAP_SEARCH_FAILED"
@@ -22,10 +27,12 @@ class ActiveDirectorySearchError(LehaneosTechnicalError):
 # Exceptions based on Business Exceptions
 # =====================================================================================
 class ActiveDirectoryError(LehaneosBusinessError):
+    """Base exception for Active Directory business rule violations."""
     pass
 
 class ActiveDirectoryUserNotFoundError(ActiveDirectoryError):
-    def __init__(self, user_name: str):
+    """Raised when the specified Active Directory user does not exist."""
+    def __init__(self, user_name: str) -> None:
         self.user_name = user_name
         super().__init__(
             message = f'User "{user_name}" not found.',
@@ -33,7 +40,8 @@ class ActiveDirectoryUserNotFoundError(ActiveDirectoryError):
         )
 
 class ActiveDirectoryUserAlreadyExistsError(ActiveDirectoryError):
-    def __init__(self, user_name: str):
+    """Raised when an Active Directory account already uses the specified username."""
+    def __init__(self, user_name: str) -> None:
         self.user_name = user_name
         super().__init__(
             message=f'User "{user_name}" already exists.',
@@ -41,7 +49,8 @@ class ActiveDirectoryUserAlreadyExistsError(ActiveDirectoryError):
         )
 
 class ActiveDirectoryUserNotDisabledError(ActiveDirectoryError):
-    def __init__(self, user_name: str):
+    """Raised when an operation requires a disabled user account."""
+    def __init__(self, user_name: str) -> None:
         self.user_name = user_name
         super().__init__(
             message=f'User "{user_name}" is not disabled.',
@@ -49,7 +58,8 @@ class ActiveDirectoryUserNotDisabledError(ActiveDirectoryError):
         )
 
 class ActiveDirectoryUserNotInDisabledOUError(ActiveDirectoryError):
-    def __init__(self, user_name: str):
+    """Raised when a user account is not located in the Disabled organizational unit."""
+    def __init__(self, user_name: str) -> None:
         self.user_name = user_name
         super().__init__(
             message=f'User "{user_name}" must be moved to OU=Disabled before deletion.',
@@ -57,14 +67,16 @@ class ActiveDirectoryUserNotInDisabledOUError(ActiveDirectoryError):
         )
 
 class ActiveDirectoryUserAlreadyDisabledError(ActiveDirectoryError):
-    def __init__(self, user_name: str):
+    """Raised when attempting to disable an already disabled user account."""
+    def __init__(self, user_name: str) -> None:
         self.user_name = user_name
         super().__init__(
             message=f'User "{user_name}" is already disabled.',
             code="USER_ALREADY_DISABLED"
         )
 class ActiveDirectoryUserAlreadyInDisabledOUError(ActiveDirectoryError):
-    def __init__(self, user_name: str):
+    """Raised when a user account is already located in the Disabled organizational unit."""
+    def __init__(self, user_name: str) -> None:
         self.user_name = user_name
         super().__init__(
             message=f'User "{user_name}" is already in OU=Disabled.',
@@ -72,7 +84,8 @@ class ActiveDirectoryUserAlreadyInDisabledOUError(ActiveDirectoryError):
         )
 
 class ActiveDirectoryGroupNotFoundError(ActiveDirectoryError):
-    def __init__(self, group_name: str):
+    """Raised when the specified Active Directory security group does not exist."""
+    def __init__(self, group_name: str) -> None:
         self.group_name = group_name
         super().__init__(
             message=f'Group "{group_name}" not found.',
@@ -80,7 +93,8 @@ class ActiveDirectoryGroupNotFoundError(ActiveDirectoryError):
         )
 
 class ActiveDirectoryJobNotFoundError(ActiveDirectoryError):
-    def __init__(self, job_name: str):
+    """Raised when a requested job definition cannot be found."""
+    def __init__(self, job_name: str) -> None:
         self.job_name = job_name
         super().__init__(
             message=f'Job "{job_name}" not found.',
@@ -88,14 +102,16 @@ class ActiveDirectoryJobNotFoundError(ActiveDirectoryError):
         )
 
 class ActiveDirectoryCompanyNotFoundError(ActiveDirectoryError):
-    def __init__(self):
+    """Raised when the company configuration cannot be found."""
+    def __init__(self) -> None:
         super().__init__(
-            message=f'Company not found.',
+            message='Company not found.',
             code="COMPANY_NOT_FOUND"
         )
 
 class ActiveDirectoryOrganizationUnitNotFoundError(ActiveDirectoryError):
-    def __init__(self, organization_unit_name: str):
+    """Raised when the specified organizational unit does not exist."""
+    def __init__(self, organization_unit_name: str) -> None:
         self.organization_unit_name = organization_unit_name
         super().__init__(
             message=f'Organization unit "{organization_unit_name}" not found.',
@@ -103,7 +119,8 @@ class ActiveDirectoryOrganizationUnitNotFoundError(ActiveDirectoryError):
         )
 
 class ActiveDirectoryServiceNotFoundError(ActiveDirectoryError):
-    def __init__(self, job_service_name: str):
+    """Raised when a referenced organizational service cannot be found."""
+    def __init__(self, job_service_name: str) -> None:
         self.job_service_name = job_service_name
         super().__init__(
             message=f'Service "{job_service_name}" not found.',
@@ -111,7 +128,8 @@ class ActiveDirectoryServiceNotFoundError(ActiveDirectoryError):
         )
 
 class ActiveDirectoryDepartmentNotFoundError(ActiveDirectoryError):
-    def __init__(self, job_department_name: str):
+    """Raised when a referenced department cannot be found."""
+    def __init__(self, job_department_name: str) -> None:
         self.job_department_name = job_department_name
         super().__init__(
             message=f'Department "{job_department_name}" not found.',
@@ -119,10 +137,16 @@ class ActiveDirectoryDepartmentNotFoundError(ActiveDirectoryError):
         )
 
 class ActiveDirectoryUserIncompleteProfileError(ActiveDirectoryError):
-    def __init__(self, user_name: str, missing_attributes: list[str]):
+    """Raised when an Active Directory user lacks required profile attributes.
+
+    Attributes:
+        user_name: Username of the affected account.
+        missing_attributes: Names of the required attributes that are missing.
+    """
+    def __init__(self, user_name: str, missing_attributes: list[str]) -> None:
         self.user_name = user_name
         self.missing_attributes = missing_attributes
         super().__init__(
-            message=f'User {user_name} has missing attributes: { ", ".join(missing_attributes)} ',
+            message=f'User "{user_name}" has missing attributes: { ", ".join(missing_attributes)} ',
             code="USER_INCOMPLETE_PROFILE"
         )
