@@ -6,23 +6,21 @@ from lehaneos.settings.settings import settings
 
 
 class ServiceRepository(YamlRepository):
-    """
-    Repository responsible for accessing services.
-    """
+    """Provide access to service definitions stored in YAML configuration files."""
 
     PATH_FILE = Path(settings.business_referentials_path / "service.yaml")
 
     def get_service(self, service_name: str ) -> Service | None:
-        """
-        Retrieve a service definition by its identifier.
+        """Retrieve a service definition by its configuration identifier.
 
         Args:
-            service_name: Service identifier defined
-                in the service configuration file.
+            service_name: Identifier of the service defined
+                in the YAML configuration.
 
         Returns:
-            The matching Service instance if found,
-            otherwise None.
+            Service | None: The matching service definition,
+                or None if no service matches the identifier
+                or the configuration data is unavailable.
         """
         data = self._load()
 
@@ -37,14 +35,11 @@ class ServiceRepository(YamlRepository):
         return Service.model_validate(service)
 
     def list_services(self) -> list[Service]:
-        """
-        Retrieve all services defined in the service
-        configuration file.
+        """Retrieve all service definitions from the YAML configuration.
 
         Returns:
-            A list containing all configured services.
-            Returns an empty list if the configuration
-            cannot be loaded.
+            list[Service]: Configured service definitions,
+                or an empty list if no configuration data is available.
         """
         data = self._load()
 

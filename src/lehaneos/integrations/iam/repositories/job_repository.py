@@ -6,21 +6,19 @@ from lehaneos.core.persistence.yaml_repository import YamlRepository
 from lehaneos.integrations.iam.schemas.job import Job
 
 class JobRepository(YamlRepository):
-    """
-    Repository responsible for accessing job configuration data.
-    """
+    """Provide access to job definitions stored in YAML configuration files."""
 
     PATH_FILE: Path = Path(settings.business_referentials_path / "job.yaml")
 
     def get_job(self, job_name: str) -> Job | None:
-        """
-        Retrieve a job definition by its identifier.
+        """Retrieve a job definition by its identifier.
 
         Args:
-            job_name: Job identifier defined in the job configuration file.
+            job_name: Identifier of the job defined in the YAML configuration.
 
         Returns:
-            The matching Job instance if found, otherwise None.
+            Job | None: The matching job definition, or None if no job
+                matches the specified identifier.
         """
 
         data = self._load()
@@ -35,12 +33,11 @@ class JobRepository(YamlRepository):
         return Job.model_validate(job)
 
     def list_jobs(self) -> list[Job]:
-        """
-        Retrieve all jobs defined in the job configuration file.
+        """Retrieve all job definitions from the YAML configuration.
 
         Returns:
-            A list containing all configured jobs.
-            Returns an empty list if the configuration loaded.
+            list[Job]: Configured job definitions, or an empty list
+                if no configuration data is available.
         """
         data = self._load()
 
@@ -50,6 +47,16 @@ class JobRepository(YamlRepository):
         return [Job.model_validate(job) for job in data["jobs"].values()]
 
     def list_jobs_with_key(self) -> dict[str, Job]:
+        """Retrieve job definitions indexed by their configuration keys.
+
+        Preserve the identifiers defined in the YAML configuration
+        and associate each identifier with its validated Job model.
+
+        Returns:
+            dict[str, Job]: Job definitions indexed by their configuration
+                keys, or an empty dictionary if no configuration data
+                is available.
+        """
         data = self._load()
 
         if data is None:

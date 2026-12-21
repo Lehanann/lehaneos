@@ -10,19 +10,20 @@ from lehaneos.settings.settings import settings
 
 
 class OrganizationRepository(YamlRepository):
-    """
-    Repository responsible for accessing organization
+    """Provide access to organizational reference data stored in YAML.
+
+    Retrieve company information, departments, and organizational
+    units from the organization configuration file.
     """
 
     PATH_FILE = Path( settings.business_referentials_path / "organization.yaml")
 
     def get_company(self) -> Company | None:
-        """
-        Retrieve company information from the organization repository.
+        """Retrieve company information from the organization configuration.
 
         Returns:
-            A Company instance containing the organization details,
-            otherwise None if the configuration cannot be loaded.
+            Company | None: The configured company information,
+                or None if no configuration data is available.
         """
         data = self._load()
 
@@ -32,7 +33,17 @@ class OrganizationRepository(YamlRepository):
         return Company.model_validate(data["company"])
 
     def get_department(self, department_name: str) -> Department | None:
+        """Retrieve a department by its configuration identifier.
 
+        Args:
+            department_name: Identifier of the department defined
+                in the organization configuration.
+
+        Returns:
+            Department | None: The matching department, or None
+                if no department matches the identifier or the
+                configuration data is unavailable.
+        """
         data = self._load()
 
         if data is None:
@@ -45,16 +56,16 @@ class OrganizationRepository(YamlRepository):
         return Department.model_validate(department)
 
     def get_organization_unit(self, name_unit: str) -> OrganizationUnit | None:
-        """
-        Retrieve an organization unit by its identifier.
+        """Retrieve an organizational unit by its configuration identifier.
 
         Args:
-            name_unit: Organization unit identifier defined in the
-                organization configuration file.
+            name_unit: Identifier of the organizational unit defined
+                in the organization configuration.
 
         Returns:
-            The matching OrganizationUnit instance if found,
-            otherwise None.
+            OrganizationUnit | None: The matching organizational unit,
+                or None if no matching entry exists or the configuration
+                data is unavailable.
         """
         data = self._load()
         if data is None:
@@ -67,13 +78,11 @@ class OrganizationRepository(YamlRepository):
         return OrganizationUnit.model_validate(organization_unit)
 
     def list_organization_units(self) -> list[OrganizationUnit]:
-        """
-        Retrieve all organization units defined in the organization
-        configuration file.
+        """Retrieve all organizational units from the YAML configuration.
 
         Returns:
-            A list containing all configured organization units.
-            Returns an empty list if the configuration cannot be loaded.
+            list[OrganizationUnit]: Configured organizational units,
+                or an empty list if no configuration data is available.
         """
         data = self._load()
 
