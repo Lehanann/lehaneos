@@ -12,12 +12,12 @@ class ActiveDirectoryConnectionError(LehaneosTechnicalError):
         )
 
 class ActiveDirectorySearchError(LehaneosTechnicalError):
-    """Raised when an LDAP search operation fails.
-
-    Attributes:
-        result_code: LDAP result code identifying the search failure.
-    """
     def __init__(self,result_code: int) -> None:
+        """Raised when an LDAP search operation fails.
+
+        Attributes:
+            result_code: LDAP result code identifying the search failure.
+        """
         self.result_code = result_code
         super().__init__(
             message="Unable to complete the LDAP search.",
@@ -137,13 +137,13 @@ class ActiveDirectoryDepartmentNotFoundError(ActiveDirectoryError):
         )
 
 class ActiveDirectoryUserIncompleteProfileError(ActiveDirectoryError):
-    """Raised when an Active Directory user lacks required profile attributes.
-
-    Attributes:
-        user_name: Username of the affected account.
-        missing_attributes: Names of the required attributes that are missing.
-    """
     def __init__(self, user_name: str, missing_attributes: list[str]) -> None:
+        """Raised when an Active Directory user lacks required profile attributes.
+
+        Attributes:
+            user_name: Username of the affected account.
+            missing_attributes: Names of the required attributes that are missing.
+        """
         self.user_name = user_name
         self.missing_attributes = missing_attributes
         super().__init__(
