@@ -26,6 +26,13 @@ from lehaneos.integrations.iam.schemas.user_account_provisioning import (
 )
 
 class UserProvisioningService:
+    """Prepare Active Directory user account provisioning data.
+
+    Validate user identity, organizational references, and group
+    memberships before constructing the provisioning model.
+
+    This service does not create or modify Active Directory accounts.
+    """
     def __init__(
         self,
         active_directory_client: ActiveDirectoryClient,
@@ -34,6 +41,19 @@ class UserProvisioningService:
         service_repository: ServiceRepository,
         account_identity_builder: AccountIdentityBuilder,
     ) -> None:
+        """Initialize the user provisioning service.
+
+        Args:
+            active_directory_client: LDAP client used to validate
+                Active Directory users and security groups.
+            job_repository: Repository providing job definitions.
+            organization_repository: Repository providing company,
+                department, and organizational unit information.
+            service_repository: Repository providing organizational
+                service definitions.
+            account_identity_builder: Builder used to generate
+                account identifiers and identity attributes.
+        """
         self.active_directory_client = active_directory_client
         self.job_repository = job_repository
         self.organization_repository = organization_repository
@@ -43,6 +63,42 @@ class UserProvisioningService:
     def provision(
         self, first_name: str, last_name: str, job_name: str
     ) -> UserAccountProvisioning:
+        """Build provisioning data for a new Active Directory user.
+
+        Generate the account identity and validate the required
+        organizational references, target organizational unit,
+        and security groups.
+
+        Args:
+            first_name: First name of the user to provision.
+            last_name: Last name of the user to provision.
+            job_name: Name of the job defining the user's
+                organizational placement and group memberships.
+
+        Returns:
+            UserAccountProvisioning: Validated account provisioning
+                data, including identity attributes, target organizational
+                unit, group memberships, and a temporary password.
+
+        Raises:
+            ActiveDirectoryUserAlreadyExistsError: If the generated
+                username already exists in Active Directory.
+            ActiveDirectoryJobNotFoundError: If the requested job
+                does not exist or has no department or service.
+            ActiveDirectoryServiceNotFoundError: If the service
+                referenced by the job does not exist.
+            ActiveDirectoryDepartmentNotFoundError: If the department
+                referenced by the job or service does not exist.
+            ActiveDirectoryCompanyNotFoundError: If the company
+                configuration cannot be found.
+            ActiveDirectoryOrganizationUnitNotFoundError: If the
+                organizational unit assigned to the job does not exist.
+            ActiveDirectoryGroupNotFoundError: If a required
+                Active Directory security group does not exist.
+            ActiveDirectoryConnectionError: If the LDAP connection
+                is unavailable.
+            ActiveDirectorySearchError: If an LDAP search fails.
+        """
         # ======================================================
         # User Identity
         # ======================================================
