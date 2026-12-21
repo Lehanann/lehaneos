@@ -9,16 +9,22 @@ from lehaneos.integrations.iam.schemas.ad_user import ADUser
 
 
 class ADUserMapper:
+    """Convert LDAP user entries into validated Active Directory user models."""
     @staticmethod
     def entry_to_user(entry: Entry) -> ADUser:
-        """
-        Convert an LDAP entry into an ADUser object.
+        """Convert an LDAP user entry into an Active Directory user model.
+
+        Extract identity, organizational, account status, and group
+        membership attributes from the LDAP entry.
+
+        Normalize account expiration values representing accounts
+        that never expire.
 
         Args:
             entry: LDAP user entry returned by ldap3.
 
         Returns:
-            A populated ADUser instance.
+            ADUser: Validated Active Directory user information.
         """
         data = entry.entry_attributes_as_dict
         account_expires = data.get("accountExpires", [None])[0]
@@ -58,17 +64,21 @@ class ADUserMapper:
         )
 
 class ADGroupMapper:
+    """Convert LDAP group entries into validated Active Directory group models."""
     @staticmethod
     def entry_to_group(entry: Entry) -> ADGroup:
-        """
-        Convert an LDAP entry into an ADGroup object.
+        """Convert an LDAP group entry into an Active Directory group model.
+
+        Extract the group identity, distinguished name, membership
+        information, and available metadata.
 
         Args:
             entry: LDAP group entry returned by ldap3.
 
         Returns:
-            A populated ADGroup instance.
+            ADGroup: Validated Active Directory group information.
         """
+
         data = entry.entry_attributes_as_dict
         return ADGroup(
             name=data.get("name", [None])[0],
@@ -83,16 +93,19 @@ class ADGroupMapper:
         )
 
 class ADOrganizationalUnitMapper:
+    """Convert LDAP organizational unit entries into validated models."""
     @staticmethod
     def entry_to_organizational_unit(entry: Entry) -> ADOrganizationalUnit:
-        """
-        Convert an LDAP entry into an ADOrganizationalUnit object.
+        """Convert an LDAP entry into an Active Directory organizational unit model.
+
+        Extract the organizational unit name, distinguished name,
+        and available creation and modification timestamps.
 
         Args:
             entry: LDAP organizational unit entry returned by ldap3.
 
         Returns:
-            A populated ADOrganizational unit instance.
+            ADOrganizationalUnit: Validated organizational unit information.
         """
         data = entry.entry_attributes_as_dict
         return ADOrganizationalUnit(
