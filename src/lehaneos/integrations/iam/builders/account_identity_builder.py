@@ -4,16 +4,23 @@ from lehaneos.core.sanitizers.string_sanitizer import StringSanitizer
 
 
 class AccountIdentityBuilder:
-    """
-    Builds identity-related attributes for a user account.
-    """
+    """Build identity attributes for Active Directory user accounts."""
 
     def build_username(self, first_name: str, last_name: str) -> str:
-        """
-        Builds a username using the initials of the first name and the full last name.
+        """Generate a normalized username from a user's first and last names.
 
-        Returns :
-            Sanitized username built from the initials of the first name and the full last name.
+        Extract the initial of each word in the first name and append
+        the last name without spaces.
+
+        Convert the resulting username to lowercase and remove diacritics.
+
+        Args:
+            first_name: User's first name, including any additional given names.
+            last_name: User's last name.
+
+        Returns:
+            str: Generated username containing the first-name initials
+                followed by the normalized last name.
         """
         initial_first_name = "".join(re.findall(r"\b\w", first_name)).lower()
         username = initial_first_name + last_name.replace(" ", "").lower()
@@ -21,38 +28,48 @@ class AccountIdentityBuilder:
         return StringSanitizer.remove_diacritics(username)
 
     def build_display_name(self, first_name: str, last_name: str) -> str:
-        """
-        Builds a display name using the first and last name.
+        """Build a display name from the user's first and last names.
+
+        Apply title capitalization to both names and separate them
+        with a single space.
+
+        Args:
+            first_name: User's first name.
+            last_name: User's last name.
 
         Returns:
-            Display name built with first name and last name capitalized.
+            str: Formatted display name.
         """
         return first_name.title() + " " + last_name.title()
 
     def build_email(self, email_domain: str, first_name: str, last_name: str) -> str:
-        """
-        Builds an email address using username and email domain name.
+        """Generate an email address from the username and email domain.
+
+        Use the account username generation rules to construct
+        the local part of the email address.
 
         Args:
-            email_domain (str): Email domain name.
-            first_name (str): First name.
-            last_name (str): Last name.
+            email_domain: Domain used for the email address.
+            first_name: User's first name.
+            last_name: User's last name.
 
         Returns:
-             Email address built from the username and the email domain.
+            str: Generated email address.
         """
         return self.build_username(first_name, last_name) + "@" + email_domain
 
     def build_upn(self, domain_name: str, first_name: str, last_name: str) -> str:
-        """
-        Builds a User Principal Name(UPN) using username and active directory domain.
+        """Generate an Active Directory User Principal Name (UPN).
+
+        Combine the generated username with the specified
+        Active Directory domain.
 
         Args:
-            domain_name (str): Active directory domain name.
-            first_name (str): First name.
-            last_name (str): Last name.
+            domain_name: Active Directory domain used for the UPN.
+            first_name: User's first name.
+            last_name: User's last name.
 
         Returns:
-             User Principale Name built from the username and the active directory domain.
+            str: Generated User Principal Name.
         """
         return self.build_username(first_name, last_name) + "@" + domain_name
