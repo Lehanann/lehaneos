@@ -47,6 +47,19 @@ Le modèle `CollaborativeShareProvisioning` contient notamment les noms des grou
 - `remove-member` : vérifie l'utilisateur et les groupes, puis identifie le groupe d'appartenance à retirer.
 - Le traitement actuel porte sur **un utilisateur par commande** ; le traitement groupé est au backlog.
 
+### Retrait des membres
+
+Le service `CollaborativeShareRemoveMemberService` vérifie
+l'existence de l'utilisateur et des groupes RW/RO associés.
+
+Il recherche d'abord l'appartenance au groupe RW, puis au groupe RO.
+
+Si l'utilisateur appartient aux deux groupes, seule l'appartenance
+RW est sélectionnée pour l'opération de retrait.
+
+Si aucune appartenance n'est trouvée, une exception métier
+`CollaborativeShareMemberNotFoundError` est levée.
+
 ## Nommage et permissions
 
 Les groupes de partage suivent les conventions confirmées :
@@ -59,6 +72,28 @@ Exemples : `GRP_SHARE_CHIFFRAGES_RW` et `GRP_SHARE_CHIFFRAGES_RO`.
 Ces groupes appartiennent à l'OU `Groups/Shared`. Vérifier que `CollaborativeShareBuilder` et les scripts PowerShell produisent et utilisent effectivement ces noms.
 
 Les exemples historiques de chemins `VM-RSAT` et `SRV-RSAT` doivent être harmonisés avec `targets.yaml` et la configuration réelle du partage.
+
+### Validation des ressources
+
+Le service `CollaborativeShareProvisioningService` prépare les
+ressources nécessaires à la création d'un partage collaboratif.
+
+Il vérifie notamment :
+
+- L'absence des groupes de sécurité RW et RO.
+- L'existence du responsable métier.
+- La présence des attributs obligatoires du responsable.
+- L'existence des membres demandés.
+- L'existence de l'OU cible.
+
+La vérification actuelle du répertoire repose sur
+`Path.exists()` et s'exécute sur la machine hébergeant Python.
+
+Cette vérification ne garantit pas l'absence du répertoire
+sur le serveur Windows distant.
+
+Une validation côté serveur cible devra être intégrée
+à la couche d'exécution.
 
 ## Responsable métier
 Le responsable est ajouté au groupe RW à la création. Les informations de responsable sont utilisées pour identifier le référent fonctionnel. Le propriétaire métier, le propriétaire NTFS et les membres RW/RO sont des notions distinctes.
