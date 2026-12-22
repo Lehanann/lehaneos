@@ -22,22 +22,38 @@ logger = logging.getLogger(__name__)
 SearchScopeType = Literal["SUBTREE", "BASE", "LEVEL"]
 
 class ActiveDirectoryClient:
+    """Provide read-only access to Active Directory through LDAP.
 
+    Manage LDAP connections and perform searches for users, security
+    groups, and organizational units.
+
+    Convert LDAP entries into domain models through dedicated mappers.
+    """
     LDAP_MATCHING_RULE_BIT_AND = "1.2.840.113556.1.4.803"
     AD_SECURITY_GROUP_FLAG = -2147483648
 
     def __init__(self) -> None:
+        """Initialize the Active Directory LDAP client.
+
+        Configure the LDAP server and service account identity using
+        the application settings.
+
+        The LDAP connection is established separately by connect().
+        """
         self.connection: Connection | None = None
         self.server: Server = Server(settings.ad_server, get_info=ALL)
         self.ad_username: str = settings.ad_username
 
+
     def connect(self) -> None:
-        """
-        Establish a connection to the LDAP server.
+        """Establish an authenticated connection to Active Directory.
+
+        Initialize and bind the LDAP connection using the configured
+        service account credentials.
 
         Raises:
-            ActiveDirectoryConnectionError:
-                If the connection cannot be established.
+            ActiveDirectoryConnectionError: If LDAP authentication
+                or connection establishment fails.
         """
         if self.connection is None:
             self.connection = Connection(
@@ -46,11 +62,11 @@ class ActiveDirectoryClient:
                 password=settings.ad_password.get_secret_value(),
             )
             if not self.connection.bind():
-                logger.error("Unable to connect to LDAP Server")
                 raise ActiveDirectoryConnectionError()
             logger.info("Connected to LDAP Server")
         else:
             logger.info("LDAP Server already connected")
+
 
     # =================================================================================
     # Base Search
@@ -62,22 +78,23 @@ class ActiveDirectoryClient:
         attributes: list[str] | None = None,
         scope: SearchScopeType = SUBTREE
     ) -> list[Entry]:
-        """
-        Search for LDAP entries matching the specified criteria.
+        """Search Active Directory using the specified LDAP criteria.
 
         Args:
-            search_base: Distinguished name of the search base.
+            search_base: Distinguished name defining the search base.
             search_filter: LDAP filter used to select matching entries.
-            attributes: Attributes to retrieve. Defaults to all user attributes.
-            scope: LDAP search scope defining which entries are searched.
+            attributes: LDAP attributes to retrieve. Defaults to all
+                user attributes.
+            scope: LDAP search scope defining the search depth.
 
         Returns:
-            list[Entry]: Matching LDAP entries, or an empty list if no
-                entries match the search criteria.
+            list[Entry]: Matching LDAP entries, or an empty list
+                if no entries match the search criteria.
 
         Raises:
             ActiveDirectoryConnectionError: If no LDAP connection is available.
-            ActiveDirectorySearchError: If the LDAP search operation fails.
+            ActiveDirectorySearchError: If the LDAP search operation
+                returns an unsuccessful result code.
         """
         if self.connection is None:
             raise ActiveDirectoryConnectionError()
@@ -95,12 +112,12 @@ class ActiveDirectoryClient:
 
         return self.connection.entries
 
+
     # =================================================================================
     # User operations
     # =================================================================================
     def search_user(self, username: str) -> ADUser | None:
-        """
-        Search for a user in Active Directory.
+        """Search for a user in Active Directory.
 
         Args:
             username: User logon name (sAMAccountName).
@@ -118,9 +135,9 @@ class ActiveDirectoryClient:
             return None
         return ADUserMapper.entry_to_user(entries[0])
 
+
     def search_users(self, search_base: str) -> list[ADUser]:
-        """
-        Retrieve Active Directory users from a specified organizational unit.
+        """Retrieve Active Directory users from a specified organizational unit.
 
         Searches the specified organizational unit and its child containers.
 
@@ -150,17 +167,23 @@ class ActiveDirectoryClient:
                 ) from exc
             raise
 
+
     def user_exists(self, username: str) -> bool:
-        """
-        Check whether a user exists.
+        """Check whether a user exists.
 
         Args:
             username: User logon name (sAMAccountName).
 
         Returns:
-            True if the user exists, otherwise False.
+            bool: True if the user exists, otherwise False.
+
+        Raises:
+            ActiveDirectoryConnectionError: If no LDAP connection is available.
+            ActiveDirectorySearchError: If the LDAP search operation fails.
+
         """
         return self.search_user(username) is not None
+
 
     def get_user_groups(self, username: str) -> list[str]:
         """
@@ -170,23 +193,24 @@ class ActiveDirectoryClient:
             username: User logon name.
 
         Returns:
-            A list containing the names of all groups the user belongs to.
+            list[str]: Names of the user's groups.
 
         Raises:
-            ActiveDirectoryUserNotFoundError:
-                If the specified user does not exist.
+            ActiveDirectoryUserNotFoundError: If the specified user does not exist.
+            ActiveDirectoryConnectionError: If no LDAP connection is available.
+            ActiveDirectorySearchError: If the LDAP search operation fails.
         """
         user = self.search_user(username)
         if user is None:
             raise ActiveDirectoryUserNotFoundError(username)
         return user.groups
 
+
     # =================================================================================
     # Group operations
     # =================================================================================
     def search_group(self, group_name: str) -> ADGroup | None:
-        """
-        Search for a group in Active Directory.
+        """Search for a group in Active Directory.
 
         Args:
             group_name: Group common name.
@@ -205,6 +229,7 @@ class ActiveDirectoryClient:
         if not entries:
             return None
         return ADGroupMapper.entry_to_group(entries[0])
+
 
     def search_groups(self, search_base: str) -> list[ADGroup]:
         """Retrieve security groups from a specified organizational unit.
@@ -247,39 +272,44 @@ class ActiveDirectoryClient:
 
 
     def group_exists(self, group_name: str) -> bool:
-        """
-        Check whether a group exists.
+        """Check whether a group exists.
 
         Args:
             group_name: Group common name.
 
         Returns:
-            True if the group exists, otherwise False.
+            bool: True if the group exists, otherwise False.
+
+        Raises:
+            ActiveDirectoryConnectionError: If no LDAP connection is available.
+            ActiveDirectorySearchError: If the LDAP search operation fails.
         """
         return self.search_group(group_name) is not None
 
+
     def get_group_members(self, group_name: str) -> list[str]:
-        """
-        Retrieve all members of a group.
+        """Retrieve all members of a group.
 
         Args:
             group_name: Group common name.
 
         Returns:
-            A list containing the names of the group's members.
+            list[str]: Names of the group's direct members,
+                or an empty list if the group has no members.
 
         Raises:
-            ActiveDirectoryGroupNotFoundError:
-                If the specified group does not exist.
+            ActiveDirectoryGroupNotFoundError: If the specified group does not exist.
+            ActiveDirectoryConnectionError: If no LDAP connection is available.
+            ActiveDirectorySearchError: If the LDAP search operation fails.
         """
         group = self.search_group(group_name)
         if group is None:
             raise ActiveDirectoryGroupNotFoundError(group_name)
         return group.members
 
+
     def is_member_of(self, username: str, group_name: str) -> bool:
-        """
-        Check whether a user belongs to a group.
+        """Check whether a user belongs to a group.
 
         Args:
             username: User logon name (sAMAccountName).
@@ -289,10 +319,10 @@ class ActiveDirectoryClient:
             True if the user belongs to the group, otherwise False.
 
         Raises:
-            ActiveDirectoryUserNotFoundError:
-                If the specified user does not exist.
-            ActiveDirectoryGroupNotFoundError:
-                If the specified group does not exist.
+            ActiveDirectoryUserNotFoundError: If the specified user does not exist.
+            ActiveDirectoryGroupNotFoundError: If the specified group does not exist.
+            ActiveDirectoryConnectionError: If no LDAP connection is available.
+            ActiveDirectorySearchError: If the LDAP search operation fails.
         """
         user = self.search_user(username)
         if user is None:
@@ -302,12 +332,12 @@ class ActiveDirectoryClient:
             raise ActiveDirectoryGroupNotFoundError(group_name)
         return user.distinguished_name in group.members_dn
 
+
     # =================================================================================
     # Organizational unit operations
     # =================================================================================
     def search_organizational_unit(self,ou_name:str) -> ADOrganizationalUnit | None:
-        """
-        Search for an organizational unit in Active Directory.
+        """Search for an organizational unit in Active Directory.
 
         Args:
             ou_name: Organizational unit name.
@@ -328,28 +358,33 @@ class ActiveDirectoryClient:
             return None
         return ADOrganizationalUnitMapper.entry_to_organizational_unit(entries[0])
 
+
     def organizational_unit_exists(self, organization_name: str) -> bool:
-        """
-        Check whether an organizational unit exists.
+        """Check whether an organizational unit exists in Active Directory.
 
         Args:
-            organization_name:
+            organization_name: Name of the organizational unit to locate.
 
         Returns:
-            True if organizational unit exists, otherwise False.
+            bool: True if the organizational unit exists, otherwise False.
+
+        Raises:
+            ActiveDirectoryConnectionError: If no LDAP connection is available.
+            ActiveDirectorySearchError: If the LDAP search operation fails.
         """
         return self.search_organizational_unit(organization_name) is not None
+
 
     # =================================================================================
     # Disconnect to ldap
     # =================================================================================
     def disconnect(self) -> None:
-        """
-        Disconnect an established connection to the LDAP server.
+        """Close the LDAP connection if one is established.
 
-        Raises:
-            ActiveDirectoryConnectionError:
-                If no connection is established.
+        Unbind the active LDAP connection and clear the stored
+        connection reference.
+
+        If no connection exists, the method performs no action.
         """
         if self.connection:
             self.connection.unbind()
