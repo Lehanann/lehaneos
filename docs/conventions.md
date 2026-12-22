@@ -19,6 +19,14 @@
 - Les erreurs techniques de bibliothèques externes sont traduites à la frontière technique avec `raise ... from exc`.
 - Ne pas multiplier les abstractions ou dossiers sans usage réel.
 
+### Requêtes LDAP
+
+- Échapper les valeurs dynamiques des filtres LDAP.
+- Ne pas appliquer l'échappement des filtres à un DN complet.
+- Utiliser les mécanismes adaptés pour construire les DN.
+- Conserver les filtres LDAP complexes lisibles et documentés.
+- Traduire les erreurs techniques aux frontières d'intégration.
+- 
 ## Docstrings : Google Style obligatoire
 Toute classe ou fonction publique doit disposer d'une docstring anglaise concise et fidèle au comportement. Inclure, selon pertinence :
 - résumé à l'impératif ou au présent, puis contexte utile ;

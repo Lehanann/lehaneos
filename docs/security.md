@@ -19,12 +19,32 @@ Appliquer la sécurité par conception et le moindre privilège aux opérations 
 - `.env` et variables d'environnement pour le développement, avec exclusion Git et permissions locales adaptées ; un coffre de secrets est à évaluer pour les environnements durables.
 - Générer des secrets aléatoires adaptés, limiter leur exposition, planifier leur rotation et révoquer immédiatement tout secret divulgué.
 - Ne jamais logger les payloads de provisioning contenant des mots de passe temporaires.
+### Protection des données sensibles de provisioning
+
+Les modèles de provisioning peuvent contenir des mots de passe
+temporaires et d'autres données sensibles.
+
+Ces informations ne doivent pas être journalisées, exposées dans
+les messages d'erreur ou transmises à des composants non autorisés.
+
+Toute sérialisation de ces modèles doit être contrôlée afin de
+limiter l'exposition des secrets.
 
 ## LDAP et Active Directory
 - Compte de lecture LDAP dédié ; compte d'exécution des écritures distinct selon le modèle de délégation.
 - Protéger les identifiants et les connexions LDAP (TLS et validation du certificat selon la configuration retenue).
 - Ne pas confondre authentification au domaine et autorisation d'effectuer une action.
 - Vérifier les délégations réellement déployées ; les noms de comptes et groupes figurent dans `ACTIVE-DIRECTORY.md`.
+### Sécurisation des recherches LDAP
+
+Les valeurs dynamiques utilisées dans les filtres LDAP
+sont échappées avant la construction des requêtes.
+
+Les noms utilisés pour construire des DN doivent être
+validés et échappés selon les règles propres aux DN LDAP.
+
+Les connexions LDAP utilisent des comptes techniques
+dédiés et doivent être fermées après utilisation.
 
 ## SSH
 - Authentification par clé lorsque adaptée ; clé privée protégée, accès restreint, rotation et révocation prévues.
