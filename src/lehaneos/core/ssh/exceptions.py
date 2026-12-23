@@ -1,14 +1,13 @@
 from lehaneos.core.exceptions.base import LehaneosTechnicalError
 
 class SSHError(LehaneosTechnicalError):
+    """Base exception for SSH-related technical failures."""
     pass
 
 
 class SSHConnectionError(SSHError):
-    """
-    Raised when the SSH connection cannot be established.
-    """
-    def __init__(self,) -> None:
+    """Raised when an SSH connection cannot be established."""
+    def __init__(self) -> None:
         super().__init__(
             message="Unable to establish an SSH connection.",
             code="SSH_CONNECTION_FAILED"
@@ -16,10 +15,8 @@ class SSHConnectionError(SSHError):
 
 
 class SSHPrivateKeyError(SSHError):
-    """
-    Raised when the SSH private key cannot be loaded or used.
-    """
-    def __init__(self,) -> None:
+    """Raised when the SSH private key cannot be loaded or used."""
+    def __init__(self) -> None:
         super().__init__(
             message="Unable to load the SSH private key.",
             code="SSH_PRIVATE_KEY_NOT_LOADED"
@@ -27,9 +24,7 @@ class SSHPrivateKeyError(SSHError):
 
 
 class SSHAuthenticationError(SSHError):
-    """
-    Raised when SSH authentication fails.
-    """
+    """Raised when SSH authentication fails."""
     def __init__(self) -> None:
         super().__init__(
             message="SSH authentication failed.",
@@ -38,9 +33,7 @@ class SSHAuthenticationError(SSHError):
 
 
 class SSHTimeoutError(SSHError):
-    """
-    Raised when an SSH connection times out.
-    """
+    """Raised when an SSH connection times out."""
     def __init__(self) -> None:
         super().__init__(
             message="SSH connection timed out.",
@@ -49,9 +42,7 @@ class SSHTimeoutError(SSHError):
 
 
 class SSHNotConnectedError(SSHError):
-    """
-    Raised when attempting to execute a command without an active SSH connection.
-    """
+    """Raised when an SSH operation requires an active connection."""
     def __init__(self) -> None:
         super().__init__(
             message="SSH connection is not active.",
@@ -71,13 +62,13 @@ class SSHCommandExecutionError(SSHError):
     def __init__(self) -> None:
         super().__init__(
             message="Failed to execute the remote command.",
-            code = "SSH_COMMAND_EXECUTION_FAILED"
+            code="SSH_COMMAND_EXECUTION_FAILED"
         )
 
 class SSHUnexpectedError(SSHError):
-    """Raised when an SSH command execution fails."""
+    """Raised when an unexpected SSH-related error occurs."""
     def __init__(self) -> None:
         super().__init__(
             message="An unexpected SSH error occurred.",
-            code = "SSH_UNEXPECTED_ERROR"
+            code="SSH_UNEXPECTED_ERROR"
         )

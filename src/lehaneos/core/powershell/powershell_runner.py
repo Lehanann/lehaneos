@@ -16,32 +16,45 @@ logger = logging.getLogger(__name__)
 
 
 class PowerShellRunner:
+    """Execute remote PowerShell scripts through an SSH connection.
+
+    Serialize Pydantic parameters into JSON and transmit them
+    to PowerShell scripts through standard input.
+
+    Validate the returned JSON against the PowerShellResult schema
+    and interpret the reported execution status.
+    """
     def __init__(self, ssh_client: SSHManager):
-        """
-        Initialize a new PowerShell runner.
+        """Initialize the PowerShell runner.
 
         Args:
-            ssh_client: SSH client used to execute remote commands.
+            ssh_client: SSH manager used to execute commands
+                on the remote Windows host.
         """
         self.ssh_client = ssh_client
 
     def run(self, script: Path, parameters: BaseModel) -> PowerShellResult:
-        """
-        Execute a PowerShell script and parse
-        its JSON response.
+        """Execute a remote PowerShell script and validate its response.
+
+        Serialize the provided Pydantic model into JSON and transmit
+        the payload through the SSH connection's standard input.
+
+        Parse the script's JSON output into a PowerShellResult and
+        interpret its execution status.
 
         Args:
-            script: Full path of the PowerShell script.
-            parameters: Arguments passed to the script.
+            script: Path of the PowerShell script on the remote host.
+            parameters: Pydantic model containing the script parameters.
 
         Returns:
-            PowerShellResult: Parsed PowerShell response.
+            PowerShellResult: Validated PowerShell response for
+                successful or warning execution statuses.
 
         Raises:
-            PowerShellError: If the script execution
-            fails or if the returned JSON is invalid.
+            PowerShellInvalidResponseError: If the script output cannot
+                be validated as a PowerShellResult.
+            PowerShellExecutionError: If the script reports an ERROR status.
         """
-
         script_name = script
         payload = json.dumps(parameters.model_dump())
 
@@ -78,14 +91,16 @@ class PowerShellRunner:
         return response
 
     def _build_command(self, script: Path) -> str:
-        """
-        Build the PowerShell execution command.
+        """Build the command used to execute a remote PowerShell script.
+
+        Construct a PowerShell command using the specified script path
+        and the configured execution policy.
 
         Args:
-            script: Remote PowerShell script path.
+            script: Path of the PowerShell script on the remote host.
 
         Returns:
-            str: Complete PowerShell command.
+            str: Command string used to invoke the PowerShell script.
         """
         command = f'pwsh.exe -ExecutionPolicy Bypass -File "{script}" '
         return command

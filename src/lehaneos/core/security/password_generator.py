@@ -3,20 +3,32 @@ import string
 
 
 class PasswordGenerator:
+    """Generate cryptographically secure temporary account passwords.
+
+     Use secure random character selection to produce passwords
+     containing uppercase letters, lowercase letters, digits,
+     and special characters.
+     """
     @staticmethod
-    def generate(size=14) -> str:
-        """
-        Generates a secure temporary password.
+    def generate(size:int = 14) -> str:
+        """Generate a cryptographically secure temporary password.
+
+        Create a password containing at least one uppercase letter,
+        one lowercase letter, one digit, and one special character.
+
+        Use cryptographically secure random selection and shuffle
+        the generated characters before returning the password.
 
         Args:
-            size: Password length.
+            size: Desired password length in characters.
+                Defaults to 14 and must be at least 14.
 
         Returns:
-            Random password containing uppercase letters, lowercase
-            letters, digits and special characters.
+            str: Randomly generated password matching the defined
+                length and character composition requirements.
 
         Raises:
-            ValueError: If the password length is less than 14 characters.
+            ValueError: If the requested password length is less than 14.
         """
         if size < 14:
             raise ValueError("Password must be at least 14 characters.")

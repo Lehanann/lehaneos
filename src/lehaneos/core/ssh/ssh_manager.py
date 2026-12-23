@@ -14,14 +14,13 @@ from lehaneos.core.ssh.ssh_result import SSHResult
 
 
 class SSHManager:
-    """
-    Manage SSH connections and remote command execution.
+    """Manage SSH connections and remote command execution.
 
-    This class is responsible for establishing SSH connections,
-    executing remote commands and returning standardized
-    SSHResult objects.
+    Establish authenticated SSH sessions using Paramiko, execute
+    remote commands, and return standardized SSHResult objects.
 
-    It wraps Paramiko and exposes LehanEOS-specific exceptions.
+    Translate supported connection and execution failures into
+    LehanEOS-specific technical exceptions.
     """
 
     def __init__(
@@ -33,16 +32,16 @@ class SSHManager:
         port: int = 22,
         encoding: str = "utf-8",
     ) -> None:
-        """
-        Initialize a new SSH manager.
+        """Initialize the SSH manager.
 
         Args:
-            host: Remote host address.
-            username: SSH username.
-            password: SSH password.
-            key_filename: Path to the private key.
-            port: SSH service port.
-            encoding: Remote output encoding.
+            host: Hostname or network address of the remote server.
+            username: Username used for SSH authentication.
+            password: Optional SSH authentication password.
+            key_filename: Optional path to the SSH private key.
+            port: SSH service port. Defaults to 22.
+            encoding: Character encoding used to decode remote output.
+                Defaults to UTF-8.
         """
         self.host = host
         self.username = username
@@ -53,19 +52,20 @@ class SSHManager:
         self._client: paramiko.SSHClient | None = None
 
     def connect(self) -> None:
-        """
-        Establish an SSH connection.
+        """Establish an authenticated SSH connection.
 
-        If a connection already exists, the method returns
-        without creating a new one.
+        Create a Paramiko SSH client and authenticate using the
+        configured credentials or private key.
+
+        If a client instance already exists, return without
+        attempting a new connection.
 
         Raises:
-            SSHTimeoutError: Raised when the connection times out.
-            SSHConnectionError: Raised when the host cannot be reached.
-            SSHPrivateKeyError: Raised when the private key cannot be loaded.
-            SSHError: Raised for any unexpected SSH error.
-            SSHAuthenticationError: Raised when SSH authentication fails.
-            SSHUnexpectedError: Raised when an SSH command execution fails.
+            SSHTimeoutError: If the connection attempt times out.
+            SSHConnectionError: If the remote host cannot be reached.
+            SSHPrivateKeyError: If the private key cannot be loaded.
+            SSHAuthenticationError: If SSH authentication fails.
+            SSHUnexpectedError: If an unexpected connection error occurs.
         """
         if self._client is not None:
             return
@@ -100,19 +100,23 @@ class SSHManager:
             raise SSHUnexpectedError() from e
 
     def execute_command(self, command: str, stdin_data: str | None = None) -> SSHResult:
-        """
-        Execute a remote command through SSH.
+        """Execute a command on the connected remote SSH server.
+
+        Optionally transmit input data through standard input,
+        then collect and decode standard output and standard error.
 
         Args:
-            command: Command to execute remotely.
-            stdin_data: Optional data sent to the command standard input.
+            command: Command to execute on the remote server.
+            stdin_data: Optional text transmitted to standard input.
 
         Returns:
-            SSHResult: Command execution result.
+            SSHResult: Decoded standard output, standard error,
+                and remote command exit status.
 
         Raises:
-            SSHNotConnectedError: Raised when no SSH connection is available.
-            SSHEncodingError: Raised when command output cannot be decoded.
+            SSHNotConnectedError: If no SSH client is available.
+            SSHEncodingError: If the remote output cannot be decoded
+                using the configured character encoding.
         """
         if self._client is None:
             raise SSHNotConnectedError()
@@ -139,10 +143,9 @@ class SSHManager:
             raise SSHEncodingError() from e
 
     def disconnect(self) -> None:
-        """
-        Close the active SSH connection.
+        """Close the active SSH connection.
 
-        If no connection exists, nothing happens.
+        If no connection exists, perform no action.
         """
         if self._client:
             self._client.close()
